@@ -43,7 +43,7 @@ MOVED = {"LICENSE": "references/pstack-LICENSE"}  # gbase's own files keep the p
 GITHUB = "https://github.com/{repo}/blob/{ref}/pstack/{path}"
 GITHUB_RAW = "https://raw.githubusercontent.com/{repo}/{ref}/pstack/{path}"  # a blob URL is an HTML page, not the image
 IMAGES = {".jpg", ".jpeg", ".png", ".gif", ".svg", ".webp"}
-SCRIPT_SUFFIXES = {".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".java"}
+SCRIPT_SUFFIXES = {".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".java", ".lean"}
 UPSTREAM_ADAPTER_LINE = re.compile(r"^In Claude Code, read \[the Claude Code adapter\]\([^)]*\) once per session[^\n]*\n\n?", re.M)
 
 BLOCK = """<!-- gbase:pstack-sync — cursor/plugins pstack `{name}` 스킬을 그대로 따라가는 생성본 (MIT, Copyright (c) 2026 Lauren Tan). 직접 고치지 않는다: `python3 scripts/pstack-sync.py --apply`가 덮어쓴다. -->

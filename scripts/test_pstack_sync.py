@@ -147,6 +147,13 @@ class SyncTest(unittest.TestCase):
             "new_upstream": ["fresh"], "removed_upstream": ["beta"],
         })
 
+    def test_apply_lists_a_lean_file_as_a_script(self):
+        self.run_sync("--apply")
+        self.write_up({f"{TREE}/skills/alpha/scripts/lean/Extract.lean": "import Lean\n"})
+        code, report = self.run_sync("--apply", sha="bbb222")
+        self.assertEqual(code, 0)
+        self.assertEqual(report["scripts_new"], ["plugins/base/skills/alpha/scripts/lean/Extract.lean"])
+
     def test_apply_update_writes_merge_diff_and_lists_changed_scripts(self):
         self.run_sync("--apply")
         self.write_up({
