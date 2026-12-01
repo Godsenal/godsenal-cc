@@ -5,8 +5,8 @@
     "ref": "main",
     "tree": "harness/pstack/claude-code",
     "license": "MIT, Copyright (c) 2026 Lauren Tan",
-    "sha": "4d5593ed7f5d978ab643800443aad3d8c131d289",
-    "version": "0.15.49"
+    "sha": "43fc4fd50d73f4f32cca95cf8563a4c7b24b80c9",
+    "version": "0.15.50"
   },
   "exclude": [
     {
@@ -361,8 +361,8 @@
     },
     "statechart": {
       "mode": "follow",
-      "hash": "b0364a2090606d4a",
-      "out": "4685d51f56bda6d2",
+      "hash": "5f6a8780400c7227",
+      "out": "0f7d2784a6eba914",
       "used_by": [
         "skills/go/references/high.md"
       ]
