@@ -4,7 +4,7 @@ and review fixes polish never saw.
 
   stage-delta mark <low|medium|high> [--no-review]
                        before the finder and polish start: snapshot the working tree (untracked files included),
-                       and say whether a finder is owed (medium and high; low only under AGENT_HEADLESS=1)
+                       and say which finder is owed (every tier; none with --no-review)
   stage-delta polish   after polish returns: what polish changed since the mark; moves the mark to now
   stage-delta review   after review's fixes: what review changed since polish returned
 
@@ -179,14 +179,9 @@ def read_mark():
 
 
 def owed_finder(risk, no_review):
-    """The finder a run owes: medium and high always; low only headless or orchestrator-owned (such a run often
-    ends before any monitor self-review, and under an orchestrator there is none); none when review is skipped."""
-    if no_review:
-        return None
-    if risk in ("medium", "high"):
-        return f"code-review {risk}"
-    unattended = os.environ.get("AGENT_HEADLESS") == "1" or os.environ.get("AGENT_SHIP_OWNER") == "orchestrator"
-    return "code-review low" if unattended else None
+    """The finder a run owes: every tier, at its own effort, so the fixes land before the PR opens (a low-risk
+    PR used to be reviewed by monitor after it opened, a commit and a CI rerun per fix); none when review is skipped."""
+    return None if no_review else f"code-review {risk}"
 
 
 def delta():
@@ -216,8 +211,7 @@ def mark(risk, no_review=False):
         return [f"mark: {tree}", f"finder: {finder} — owed",
                 f"next: launch polish and the finder in one message: the finder's Agent is in {REVIEW}, which Steps 2–3 follow; "
                 f"its later calls are `{Path(__file__).resolve()} polish|review`"]
-    why = "review skipped (--no-review, or a scope review skips)" if no_review else "low risk; monitor's self-review covers it"
-    return [f"mark: {tree}", f"finder: none — {why}", "next: launch polish"]
+    return [f"mark: {tree}", "finder: none — review skipped (--no-review, or a scope review skips)", "next: launch polish"]
 
 
 def polish():
@@ -249,7 +243,7 @@ def review():
 
 
 COMMANDS = {
-    "mark": (mark, f"take each stage's changes from its report; the finder is owed on medium, high, and headless low, by {REVIEW}"),
+    "mark": (mark, f"take each stage's changes from its report; the finder is owed on every tier, by {REVIEW}"),
     "polish": (polish, "a polish edit to a line that is not a comment → review it; none → nothing to review"),
     "review": (review, "a comment a review fix added → comment pass on it; none → nothing to polish"),
 }

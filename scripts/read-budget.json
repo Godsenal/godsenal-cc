@@ -3,21 +3,21 @@
   "note": "limit = the ceiling check.py enforces now; target = where the route has to end up. Lower a limit whenever a route shrinks; raising one needs a reason in the PR. polish, review, compat-check, and unslop run in subagents (go, branch-pr, and monitor launch them), so their bodies are not in any route.",
   "routes": {
     "low": {
-      "target": 22300,
-      "limit": 22300,
+      "target": 24850,
+      "limit": 24850,
       "reads": [
         "plugins/base/skills/work/SKILL.md",
         "plugins/base/skills/go/SKILL.md",
         "plugins/base/skills/branch-pr/SKILL.md",
-        "plugins/base/skills/monitor/SKILL.md"
+        "plugins/base/skills/monitor/SKILL.md",
+        "plugins/base/skills/go/references/review.md"
       ]
     },
     "medium": {
-      "target": 36050,
-      "limit": 36050,
+      "target": 35850,
+      "limit": 35850,
       "extends": "low",
       "reads": [
-        "plugins/base/skills/go/references/review.md",
         "plugins/base/skills/go/references/verify.md",
         "plugins/base/skills/branch-pr/references/pr-body.md"
       ]
@@ -37,11 +37,10 @@
       "listing": ["plugins/base/skills/*/SKILL.md", "plugins/base/agents/*.md", "plugins/base/commands/*.md"]
     },
     "headless": {
-      "note": "an unattended run settles the PR instead of watching it, and reviews low-risk changes before the PR",
-      "limit": 12500,
+      "note": "an unattended run settles the PR instead of watching it",
+      "limit": 9450,
       "reads": [
         "plugins/base/skills/go/references/orchestrated.md",
-        "plugins/base/skills/go/references/review.md",
         "plugins/base/skills/monitor/references/settle.md",
         "plugins/base/skills/monitor/references/merge.md"
       ]

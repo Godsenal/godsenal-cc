@@ -68,9 +68,10 @@ class Mark(Repo):
         self.assertEqual((self.dir / ".git/gbase/stage-mark").read_text(), f"{tree}\nfinder: code-review medium\n")
         self.assertEqual(self.git("status", "--porcelain"), "")
 
-    def test_low_owes_no_finder_unless_headless(self):
-        _, out = self.run_script("mark", "low")
-        self.assertEqual(out[1:], ["finder: none — low risk; monitor's self-review covers it", "next: launch polish"])
+    def test_low_owes_a_finder_attended_or_not(self):
+        code, out = self.run_script("mark", "low")
+        self.assertEqual(code, 0)
+        self.assertEqual(out[1], "finder: code-review low — owed")
         code, out = self.run_script("mark", "low", env={"AGENT_HEADLESS": "1"})
         self.assertEqual(code, 0)
         self.assertEqual(out[1], "finder: code-review low — owed")
@@ -93,7 +94,7 @@ class Mark(Repo):
         self.assertTrue((self.dir / ".git/gbase/stage-mark").read_text().endswith("finder: code-review low\n"))
 
     def test_without_a_finder_nothing_waits(self):
-        self.run_script("mark", "low")
+        self.run_script("mark", "low", "--no-review")
         _, out = self.run_script("polish")
         self.assertEqual(out[-1], "next: nothing to review")
 
