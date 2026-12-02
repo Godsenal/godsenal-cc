@@ -6,8 +6,6 @@ Read when Step 1's `printenv | grep '^AGENT_'` prints anything. The variables ar
 
 Under `AGENT_SHIP_OWNER=orchestrator`, or `AGENT_HEADLESS=1` with any owner, a clean tree targets every commit on the branch that isn't in the base (`<base>...HEAD`; base = `origin/<default>` when it exists, else the local default branch): the orchestrator's agent may have committed as it worked.
 
-A headless run reviews `low` before the PR, because it often ends before any monitor self-review and under `AGENT_SHIP_OWNER=orchestrator` there is no Step 6. `stage-delta mark low` then owes `code-review low`, by [review.md](review.md), and its Step 3 args get `; one skeptic for low/medium` like `medium`.
-
 ## 2–3. Review ∥ polish
 
 The agents inherit the `AGENT_*` variables, so polish and review apply their own headless defaults. If the finder hasn't returned when polish finishes, wait on its completion notice, not on a wakeup. Review's table is not the run's report: a headless `work` run stopped there once, with the change uncommitted and no PR.

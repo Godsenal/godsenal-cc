@@ -100,7 +100,7 @@ CONTRACTS = [
     Contract("review-under-go", "go and monitor start review with these words, and review recognizes its mode by the same wording", [
         ("start at stage 2", [GO_REVIEW, skill("review")]),
         ("defer, don't ask", [GO_REVIEW, skill("review"), skill("monitor")]),
-        ("one skeptic for low/medium", [skill("go"), GO_REVIEW, GO_ORCH, skill("review")]),
+        ("one skeptic for low/medium", [skill("go"), GO_REVIEW, skill("review")]),
     ]),
     Contract("skills-in-subagents",
              "polish, review, compat-check, and unslop run in subagents so their bodies stay out of the main session, and a subagent can't ask", [
@@ -465,9 +465,9 @@ CONTRACTS = [
     Contract("go-stage-deltas",
              "polish and the finder run in parallel: stage-delta snapshots the tree, and its next: lines send polish's code edits to review and review's new comments to polish's comment pass", [
         ("stage-delta\" mark <risk>", [skill("go")], "every go run takes the mark in Step 2, so the script, not a reference, says whether a finder is owed"),
-        ("stage-delta mark", [GO_REVIEW, GO_ORCH, STAGE_DELTA]),
+        ("stage-delta mark", [GO_REVIEW, STAGE_DELTA]),
         ("— owed", [GO_REVIEW, STAGE_DELTA]),
-        ("agent_headless", [STAGE_DELTA], "headless low owes a finder: bench runs skipped it 4 of 6 times when only orchestrated.md asked"),
+        ('f"code-review {risk}"', [STAGE_DELTA], "every tier owes a finder before the PR: a low-risk PR reviewed by monitor after it opened took a commit and a CI rerun per fix"),
         ("next: wait for the finder", [STAGE_DELTA]),
         ("stage-delta polish", [GO_REVIEW, GO_VERIFY, STAGE_DELTA]),
         ("stage-delta review", [GO_REVIEW, STAGE_DELTA]),

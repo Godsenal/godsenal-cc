@@ -31,7 +31,7 @@ Classify risk the way `branch-pr` does: `high` if it touches a path `REVIEW.md` 
 
 | risk | finder | skeptics | behavior check |
 |---|---|---|---|
-| `low` | skip (headless: `code-review low`) | — | skip |
+| `low` | `code-review low` | `one skeptic for low/medium` | skip |
 | `medium` | `code-review medium` | `one skeptic for low/medium` | required |
 | `high` | `code-review high` | all findings | required |
 
@@ -63,4 +63,4 @@ Skill(skill: "gbase:branch-pr", args: "Risk: <tier — reason>; Verification: <S
 Skill(skill: "gbase:monitor", args: "--no-review")
 ```
 
-Drop `--no-review` when the pre-PR review didn't run (the `low` row, a finder that failed or never returned) or a polish `fixed` row that no review agent read.
+Drop `--no-review` when the pre-PR review didn't run (a finder that failed or never returned) or a polish `fixed` row that no review agent read.
