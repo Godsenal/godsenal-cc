@@ -5,8 +5,8 @@
     "ref": "main",
     "tree": "harness/pstack/claude-code",
     "license": "MIT, Copyright (c) 2026 Lauren Tan",
-    "sha": "43fc4fd50d73f4f32cca95cf8563a4c7b24b80c9",
-    "version": "0.15.50"
+    "sha": "8bfaf67c1ba86cbbbb066b8ab7e886e6594d093b",
+    "version": "0.15.51"
   },
   "exclude": [
     {
@@ -93,8 +93,8 @@
     },
     "docs/guide": {
       "mode": "follow",
-      "hash": "7e461aba9a44f57f",
-      "out": "afd16ad59b45b342"
+      "hash": "d5d97bbff4704948",
+      "out": "ef81d162f1b69809"
     },
     "docs/harness": {
       "mode": "merge",
@@ -157,15 +157,19 @@
         "skills/polish/references/comments.md"
       ]
     },
+    "no-prose": {
+      "mode": "skip",
+      "reason": "범위 안의 에이전트용 문서·규칙·스킬 파일을 사전 등록한 기준만으로 삭제하고(사람 확인 단계 없음) 운영 규칙을 코드 검사로 바꾼다. 3조건×3회 블라인드 절제 평가에 다른 벤더 모델 심판이 필요하다. 반복 실수를 구조로 옮기는 일은 gbase:correct 가 사람 확인을 두고 한다"
+    },
     "poteto-help": {
       "mode": "follow",
-      "hash": "f9141d7232f3da90",
-      "out": "b5b7a00af095d20c"
+      "hash": "9ff49fad875191d9",
+      "out": "3e3aab8a09e7183d"
     },
     "poteto-mode": {
       "mode": "follow",
-      "hash": "64922ead8a7029c9",
-      "out": "eab8928d3960c032",
+      "hash": "58865b912644ce46",
+      "out": "e3974caaa5ccec27",
       "used_by": [
         "skills/work/SKILL.md",
         "skills/work/references/playbooks.md",
