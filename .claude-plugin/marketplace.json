@@ -10,7 +10,7 @@
     {
       "name": "gbase",
       "description": "Core productivity tools — base plugins",
-      "version": "1.79.0",
+      "version": "1.79.1",
       "author": {
         "name": "godsenal"
       },
