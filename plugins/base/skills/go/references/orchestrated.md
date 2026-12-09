@@ -1,6 +1,6 @@
 # `go` under an orchestrator
 
-Read when Step 1's `printenv | grep '^AGENT_'` prints anything. The variables are defined in [orchestrator.md](../../../references/orchestrator.md). Under `AGENT_HEADLESS=1` nothing is asked: follow [headless.md](../../../references/headless.md), with the defaults below.
+Read when Step 1's `printenv | grep '^AGENT_'` prints anything. The variables are defined in [orchestrator.md](../../../references/orchestrator.md). Under `AGENT_HEADLESS=1` nothing is asked: follow [headless.md](../../../references/headless.md), with the defaults below. Whatever the environment or a skill's text got wrong along the way (a missing file or command, a failed login, a tool that failed silently, instructions that disagree) goes in the report as `환경 문제: <안 된 것> → <대신 한 것, 또는 못 한 것>` lines ([when](../../../references/headless.md#환경-문제-lines)).
 
 ## 1. Scope
 

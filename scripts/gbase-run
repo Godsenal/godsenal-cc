@@ -93,6 +93,7 @@ MOCKUP = re.compile(r"^mockup( url| shots)?: (.+)$", re.M)
 PLAN = re.compile(r"^plan: (.+)$", re.M)  # gbase:plan's plan file
 FOLLOWUP = re.compile(r"^남은 작업: (.+)$", re.M)  # work's size gate: a slice of the task left for a later run
 LESSON = re.compile(r"^교훈: .*$", re.M)  # content-common's feedback intake: a lesson for a work run to ship
+REPORTED_PROBLEM = re.compile(r"^환경 문제: .*$", re.M)
 POLL = 5  # seconds between checks while --exclusive waits for another run on the same repo
 SHIPPING_SLOTS = {"work", "ship"}  # slots that end in go: a PR (agent owner) or a `ship:` line (orchestrator)
 DIR_SLOTS = {"task", "content"}  # slots that may run in a plain folder (--dir): nothing in them needs git
@@ -408,7 +409,9 @@ TASK_HEADLESS = (
     "보고 끝에 줄마다 `결정 필요: [질문] → [적용한 것] (추천: [추천]; 다른 선택지: [a] / [b])`로 적는다. 다음은 추천이나 "
     "추정으로 하지 않고 `결정 필요: [단계] → 하지 않음 (추천: [추천]; 사람이 할 일: [할 일])`로 남긴다: 머지, 배포, "
     "force-push, 데이터 삭제, 게시·스토어 제출, 결제, 사람에게 메시지 보내기, 시크릿 커밋, 그리고 약관·법적 동의, "
-    "대표자·본인 확인 체크, 사실 진술 체크박스 중 근거가 없는 것. 규칙 전문: {headless}")
+    "대표자·본인 확인 체크, 사실 진술 체크박스 중 근거가 없는 것. 환경이나 지시가 잘못돼 돌아갔거나 못 한 일(없는 파일·명령, "
+    "로그인·권한 실패, 조용히 실패한 도구, 서로 어긋나는 지시)은 사람이 정할 것이 없어도 줄마다 `환경 문제: [안 된 것] → "
+    "[대신 한 것 또는 못 한 것]`으로 적는다. 규칙 전문: {headless}")
 
 
 def build_prompt(slot, spec, task, answers):
@@ -475,6 +478,22 @@ def parse_decision(line):
     return d
 
 
+NO_PROBLEM = re.compile(r"(없음|해당 없음|none|n/a|-)?\.?", re.I)  # a run saying it met none
+PROBLEM_PLACEHOLDER = re.compile(r"[<\[]안 된 것[>\]]")  # the format itself, echoed back from headless.md or TASK_HEADLESS
+
+
+def parse_problem(line):
+    """`환경 문제: <what didn't work> → <what the run did instead, or couldn't do>` (headless.md) →
+    {text, problem, outcome}; outcome is null for a line with no ` → `. None for a line that reports no problem:
+    an empty one, `없음`, or the format's placeholder."""
+    rest = line.split(":", 1)[1].strip()
+    problem, arrow, outcome = rest.rpartition(" → ")
+    problem, outcome = (problem.strip(), outcome.strip()) if arrow else (rest, None)
+    if NO_PROBLEM.fullmatch(problem) or PROBLEM_PLACEHOLDER.match(problem):
+        return None
+    return {"text": line, "problem": problem, "outcome": outcome}
+
+
 def report(text):
     """Report lines of a run; text is every result message of the session, so the last line of each kind wins."""
     pr = PR_BODY.findall(text)
@@ -489,6 +508,7 @@ def report(text):
         "pr_url": (PR_URL.findall(text) or [""])[-1].rstrip(".,;)") or None,
         "mockup": mockup(text),
         "lessons": LESSON.findall(text),
+        "reported_problems": [p for p in map(parse_problem, REPORTED_PROBLEM.findall(text)) if p],
         "followups": [f.strip() for f in FOLLOWUP.findall(text)],
         "plan_file": (PLAN.findall(text) or [None])[-1],
     }
@@ -1391,6 +1411,7 @@ def cmd_run(argv):
             "mockup": next((r["mockup"] for r in parsed if r["mockup"]), None),
             "evidence": read_jsonl(run_dir / "evidence.jsonl"),
             "lessons": lessons,
+            "reported_problems": list({p["text"]: p for r in parsed for p in r["reported_problems"]}.values()),
             "followups": list(dict.fromkeys(f for r in parsed for f in r["followups"])),
             "plan_file": next((r["plan_file"].strip() for r in parsed if r["plan_file"]), None),
             "turn_limit": next((s["turn_limit"] for s in sessions.values() if s.get("turn_limit")), None),

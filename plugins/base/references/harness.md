@@ -23,7 +23,7 @@ A direct template that still runs `claude -p` keeps to these:
 
 A bare task loads no skill, so [headless.md](headless.md) reaches it only through the prompt. `gbase-run` appends this (`TASK_HEADLESS` in `scripts/gbase-run`); a direct template appends the same text:
 
-> 사람이 붙어 있지 않은 실행이다(AGENT_HEADLESS=1). 묻지 말고 되돌릴 수 있는 쪽으로 진행하고, 사람이 정할 것은 최종 보고 끝에 줄마다 `결정 필요: [질문] → [적용한 것] (추천: [추천]; 다른 선택지: [a] / [b])`로 적는다. 다음은 추천이나 추정으로 하지 않고 `결정 필요: [단계] → 하지 않음 (추천: [추천]; 사람이 할 일: [할 일])`로 남긴다: 머지, 배포, force-push, 데이터 삭제, 게시·스토어 제출, 결제, 사람에게 메시지 보내기, 시크릿 커밋, 그리고 약관·법적 동의, 대표자·본인 확인 체크, 사실 진술 체크박스 중 근거가 없는 것. 규칙 전문: (gbase checkout)/plugins/base/references/headless.md
+> 사람이 붙어 있지 않은 실행이다(AGENT_HEADLESS=1). 묻지 말고 되돌릴 수 있는 쪽으로 진행하고, 사람이 정할 것은 최종 보고 끝에 줄마다 `결정 필요: [질문] → [적용한 것] (추천: [추천]; 다른 선택지: [a] / [b])`로 적는다. 다음은 추천이나 추정으로 하지 않고 `결정 필요: [단계] → 하지 않음 (추천: [추천]; 사람이 할 일: [할 일])`로 남긴다: 머지, 배포, force-push, 데이터 삭제, 게시·스토어 제출, 결제, 사람에게 메시지 보내기, 시크릿 커밋, 그리고 약관·법적 동의, 대표자·본인 확인 체크, 사실 진술 체크박스 중 근거가 없는 것. 환경이나 지시가 잘못돼 돌아갔거나 못 한 일(없는 파일·명령, 로그인·권한 실패, 조용히 실패한 도구, 서로 어긋나는 지시)은 사람이 정할 것이 없어도 줄마다 `환경 문제: [안 된 것] → [대신 한 것 또는 못 한 것]`으로 적는다. 규칙 전문: (gbase checkout)/plugins/base/references/headless.md
 
 ## Shared ego space gate (`shared-browser-space-gate`)
 
