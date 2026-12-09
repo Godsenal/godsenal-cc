@@ -425,10 +425,11 @@ CONTRACTS = [
         ("gbase:reproduce", [skill("bug-fix"), skill("reproduce")]),
     ]),
     Contract("session-hook-routing",
-             "the session hook routes to work (and plan) by the same criteria as work's description, and names the agent types work dispatches", [
+             "the session hook routes to work (and plan) by the same criteria as work's description; when to hand work to "
+             "gbase:scout or gbase:worker is said in work's body and the two agents' descriptions, and the hook gives no delegation order", [
         ("`gbase:work`", [SESSION_HOOK]),
-        ("gbase:scout", [skill("work"), SESSION_HOOK]),
-        ("gbase:worker", [skill("work"), SESSION_HOOK]),
+        ("gbase:scout", [skill("work")]),
+        ("gbase:worker", [skill("work")]),
         ("changes a signature other files call", [skill("work"), SESSION_HOOK]),
         ("a diagnosis from a trace or profile", [skill("work"), SESSION_HOOK]),
         ("spans several prs", [skill("work"), SESSION_HOOK]),
