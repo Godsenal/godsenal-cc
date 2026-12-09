@@ -137,6 +137,11 @@ FAKE_CLAUDE = textwrap.dedent('''\
                 "결정 필요: PR #7 답글 초안 1건과 수정 커밋 1개(feat/x, 푸시 안 함)를 올릴지 → 올리지 않음 "
                 "(추천: /g/replies/o-r-7.md의 초안을 읽고 직접 답글; 사람이 할 일: 초안 확인 후 git push와 답글 작성)\\n"
                 "settle: 사람 필요 @abc1234 — alice src/a.ts:7 (답글 초안)\\n",
+        "problems": "끝냈습니다\\n환경 문제: `gh` 로그인 안 됨(gh auth status: not logged in) → PR을 열지 못함\\n"
+                    "환경 문제: setup 스킬이 말한 scripts/lint.sh 없음 → `npm run lint`로 대신 확인\\n"
+                    "  환경 문제: indented, not a report line\\n환경 문제는 본문에서 쓴 말이다\\n환경 문제: 화살표 없는 줄\\n"
+                    "결정 필요: gh 로그인 뒤 PR을 열지 → 열지 않음 (추천: 로그인 후 다시 실행; 사람이 할 일: gh auth login)\\n"
+                    "ship: local feat/x @abc1234 — 1 commits, not pushed\\n",
     }
     finals["subgo"] = finals["agent"]
     final = finals.get(model, "done\\n결정 필요: x → y (추천: z; 다른 선택지: z / w)\\nship: local feat/x @abc1234 — 1 commits, not pushed\\n"
@@ -177,11 +182,13 @@ FAKE_CLAUDE = textwrap.dedent('''\
                               "total_cost_usd": cost(0.7, sid)}))
             sys.exit(1)
         if "--resume" in args:
-            final = "pr: https://github.com/o/r/pull/12\\nsettle: 수렴 @abc1234\\n"
+            final = ("pr: https://github.com/o/r/pull/12\\nsettle: 수렴 @abc1234\\n"
+                     "환경 문제: verify 블록의 `make lint` 없음 → 린트 건너뜀\\n환경 문제: CI 로그 조회가 빈 출력으로 끝남 → 웹 API로 읽음\\n")
             open(os.path.join(run_dir, "resume-args"), "w").write(json.dumps(args))
         else:
             open("change.txt", "w").write("x")
-            final = "| # | severity | file:line | finding | action |\\n|---|---|---|---|---|\\n| 1 | low | `a.py:1` | x | auto-fixed |\\n"
+            final = ("| # | severity | file:line | finding | action |\\n|---|---|---|---|---|\\n| 1 | low | `a.py:1` | x | auto-fixed |\\n"
+                     "환경 문제: verify 블록의 `make lint` 없음 → 린트 건너뜀\\n")
         print(json.dumps({"type": "result", "result": final, "total_cost_usd": cost(0.5, sid),
                           "num_turns": 0 if "--resume" in args else int(os.environ.get("FAKE_FIRST_TURNS", "0"))}))
         sys.exit(0)
@@ -515,6 +522,10 @@ class GbaseRunTest(unittest.TestCase):
     def test_review_table_and_missing_plugin(self):
         table = "| # | severity | file:line | finding | action |\n|---|---|---|---|---|\n| 1 | high | `a.py:1` | x | y |\n"
         self.assertEqual(gbase_run.final_text([table, "기다리던 작업이 끝났습니다."]), table)
+        late = "한도에 닿아 멈춥니다\n환경 문제: CI 로그 조회가 빈 출력으로 끝남 → 웹 API로 읽음\n"
+        self.assertEqual(gbase_run.final_text([table, late]), table)
+        self.assertEqual(len(gbase_run.merge_reviews({"a": gbase_run.final_text([table, late])})), 1)
+        self.assertEqual([p["outcome"] for p in gbase_run.report(table + "\n" + late)["reported_problems"]], ["웹 API로 읽음"])
         with self.assertRaises(SystemExit):
             gbase_run.plugin_dirs("content", "/nope:content-common")
 
@@ -562,6 +573,56 @@ class GbaseRunTest(unittest.TestCase):
         self.assertIsNone(json.loads(Path(out[-1]).read_text())["next"])
         _, out = self.run_cli("--repo", str(self.repo), "--slot", "ship")
         self.assertEqual((json.loads(Path(out[-1]).read_text())["lessons"], len(out)), ([], 1))
+
+    def test_a_runs_own_environment_problems_are_recorded_apart_from_its_decisions(self):
+        _, out = self.run_cli("--repo", str(self.repo), "--slot", "ship", "--model", "problems")
+        result = json.loads(Path(out[-1]).read_text())
+        gh = "환경 문제: `gh` 로그인 안 됨(gh auth status: not logged in) → PR을 열지 못함"
+        self.assertEqual(result["reported_problems"], [
+            {"text": gh, "problem": "`gh` 로그인 안 됨(gh auth status: not logged in)", "outcome": "PR을 열지 못함"},
+            {"text": "환경 문제: setup 스킬이 말한 scripts/lint.sh 없음 → `npm run lint`로 대신 확인",
+             "problem": "setup 스킬이 말한 scripts/lint.sh 없음", "outcome": "`npm run lint`로 대신 확인"},
+            {"text": "환경 문제: 화살표 없는 줄", "problem": "화살표 없는 줄", "outcome": None}])
+        self.assertEqual([(d["question"], d["applied"], d["human"]) for d in result["decisions"]],
+                         [("gh 로그인 뒤 PR을 열지", "열지 않음", "gh auth login")])
+        self.assertEqual(([w[:8] for w in result["warnings"]], result["gaps"], result["status"]), (["계정 목록 없음"], [], "done"))
+        self.assertIn(gh, Path(result["sessions"]["problems"]["final_path"]).read_text())
+
+    def test_a_run_that_reports_no_environment_problem_has_an_empty_list(self):
+        _, out = self.run_cli("--repo", str(self.repo), "--slot", "ship", "--model", "haiku")
+        result = json.loads(Path(out[-1]).read_text())
+        self.assertEqual((result["reported_problems"], len(result["decisions"])), ([], 1))
+
+    def test_environment_problems_of_a_resumed_session_join_the_first_ones_once_each(self):
+        _, out = self.run_cli("--repo", str(self.repo), "--slot", "work", "--task", "T", "--ship-owner", "agent",
+                              "--model", "stops")
+        result = json.loads(Path(out[-1]).read_text())
+        self.assertTrue(result["sessions"]["stops"]["resumed"])
+        self.assertEqual([(p["problem"], p["outcome"]) for p in result["reported_problems"]],
+                         [("verify 블록의 `make lint` 없음", "린트 건너뜀"), ("CI 로그 조회가 빈 출력으로 끝남", "웹 API로 읽음")])
+        self.assertEqual(result["pr_url"], "https://github.com/o/r/pull/12")
+
+    def test_parse_problem_splits_on_the_last_arrow(self):
+        self.assertEqual(gbase_run.parse_problem("환경 문제: a → b 리다이렉트가 404 → 캐시본을 읽음"),
+                         {"text": "환경 문제: a → b 리다이렉트가 404 → 캐시본을 읽음", "problem": "a → b 리다이렉트가 404",
+                          "outcome": "캐시본을 읽음"})
+
+    def test_a_line_that_reports_no_environment_problem_is_not_recorded(self):
+        text = ("환경 문제: 없음\n환경 문제: \n환경 문제: 없음 → 없음\n환경 문제: None.\n"
+                "환경 문제: <안 된 것> → <대신 한 것, 또는 못 한 것>\n환경 문제: [안 된 것] → [대신 한 것 또는 못 한 것]\n"
+                "환경 문제: 없음이라고 적힌 설정 파일 → 기본값으로 진행\n환경 문제: scripts/lint.sh 없음\n")
+        self.assertEqual([(p["problem"], p["outcome"]) for p in gbase_run.report(text)["reported_problems"]],
+                         [("없음이라고 적힌 설정 파일", "기본값으로 진행"), ("scripts/lint.sh 없음", None)])
+
+    def test_a_bare_task_prompt_carries_the_environment_problem_line(self):
+        folder = self.tmp / "tasks" / "p"
+        folder.mkdir(parents=True)
+        _, out = self.run_cli("--dir", str(folder), "--slot", "task", "--task", "T", "--model", "problems")
+        result = json.loads(Path(out[-1]).read_text())
+        self.assertIn("`환경 문제: [안 된 것] → [대신 한 것 또는 못 한 것]`", Path(result["prompt_path"]).read_text())
+        self.assertEqual(len(result["reported_problems"]), 3)
+        _, out = self.run_cli("--repo", str(self.repo), "--slot", "ship", "--model", "problems")
+        self.assertNotIn("환경 문제", Path(json.loads(Path(out[-1]).read_text())["prompt_path"]).read_text())
 
     def test_repo_key_matches_clones_by_origin(self):
         g = lambda repo, *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)

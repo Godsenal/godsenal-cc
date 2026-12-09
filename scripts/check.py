@@ -399,6 +399,12 @@ CONTRACTS = [
         ("다른 선택지", [HEADLESS, RUNNER]),
         ("사람이 할 일", [HEADLESS, RUNNER]),
     ]),
+    Contract("reported-problem-line",
+             "a headless run reports what the environment or harness got wrong as 환경 문제: lines; go's orchestrated.md and the bare-task "
+             "paragraph carry the format to runs that never open headless.md, and the runner reads the lines into reported_problems", [
+        ("환경 문제:", [HEADLESS, GO_ORCH, ORCHESTRATOR, RUNNER, HARNESS, RUNNER_DOC]),
+        ("reported_problems", [RUNNER, RUNNER_DOC]),
+    ]),
     Contract("no-wakeups", "headless forbids wakeups in prose; the runner enforces it by denying the tools", [
         ("schedulewakeup,croncreate", [HEADLESS, RUNNER_DOC, RUNNER]),
     ]),

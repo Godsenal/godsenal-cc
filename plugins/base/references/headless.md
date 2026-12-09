@@ -49,3 +49,15 @@ A step the caller put out of scope or forbade (push, PR, deploy: "do not push", 
 `→` is followed by what this run actually applied; `추천:` is what the skill would pick with a person present, even when it equals the applied default. A caller parses these parts, so keep the order, the `; ` between them, and the ` / ` between options, and keep the reasoning out of the line — put it in the report above.
 
 A skill called by another skill hands its lines up; the outermost skill's report carries all of them.
+
+## `환경 문제:` lines
+
+When the environment or the harness made the run go around something or leave it undone, say so in the final report, one line per problem at column 0:
+
+```
+환경 문제: <안 된 것> → <대신 한 것, 또는 못 한 것>
+```
+
+That covers a file or command that isn't there, a login or permission that failed, a tool that failed without saying so, instructions that contradict each other, and skill text that doesn't match what the repo or tool does. Name the thing (the path, the command, the skill file and its sentence) so the line can be acted on without the log. Nobody watches the run, so a problem it only worked around stays in the harness for the next run to hit; these lines are what its maintainer fixes from. A routine detour that changed nothing in the result (a retry that passed, a second search) gets no line, and a run that met no problem writes none (no `환경 문제: 없음`).
+
+A `환경 문제:` line reports a fact and asks nothing; a choice a person has to make is a `결정 필요:` line. When one problem needs both, the `환경 문제:` line says what failed and the `결정 필요:` line asks.

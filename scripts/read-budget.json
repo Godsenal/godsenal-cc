@@ -37,8 +37,8 @@
       "listing": ["plugins/base/skills/*/SKILL.md", "plugins/base/agents/*.md", "plugins/base/commands/*.md"]
     },
     "headless": {
-      "note": "an unattended run settles the PR instead of watching it",
-      "limit": 9450,
+      "note": "an unattended run settles the PR instead of watching it; 1.80.0 added one sentence to orchestrated.md (9,414 → 9,703): the `환경 문제:` line a headless run reports its environment and harness problems on, which a run that never asks would not meet in headless.md",
+      "limit": 9705,
       "reads": [
         "plugins/base/skills/go/references/orchestrated.md",
         "plugins/base/skills/monitor/references/settle.md",
