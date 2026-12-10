@@ -455,11 +455,12 @@ CONTRACTS = [
     ]),
     Contract("architect-condition",
              "architect runs on pstack's condition (a signature, type, or data shape other functions use), stated in work's bullet, "
-             "in playbooks.md with the two skips, and in bug-fix for a run that starts there; a task that lists files and to-dos is not a skip", [
+             "with the two skips a run has to meet in the body it reads (no 1.81.0 run opened playbooks.md, where they used to be), "
+             "and in bug-fix for a run that starts there; a task that lists files and to-dos is not a skip", [
         ("../architect/skill.md", [skill("work"), skill("bug-fix")]),
         ("../../architect/skill.md", [WORK_PLAYBOOKS]),
-        ("skip: shape given", [WORK_PLAYBOOKS, grader("shape-given-skips-architect", "skip-reason-left")]),
-        ("skip: inside one function", [WORK_PLAYBOOKS]),
+        ("skip: shape given", [skill("work"), skill("bug-fix"), grader("shape-given-skips-architect", "skip-reason-left")]),
+        ("skip: inside one function", [skill("work")]),
         (")/architect/", [grader("one-function-change-skips-architect", "no-architect-read"),
                           grader("cover-bug-fix-starts-with-reproduce", "no-architect-read"),
                           grader("shape-given-skips-architect", "no-architect-read")]),

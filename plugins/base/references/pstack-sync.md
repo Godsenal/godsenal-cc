@@ -85,9 +85,9 @@ Four verification leaves run where their condition holds (gbase 1.60.0), so each
 
 | Followed item | gbase file | When it changes, check |
 | --- | --- | --- |
-| `architect` | `skills/work/SKILL.md` ("While working"), `skills/work/references/playbooks.md`, and `skills/bug-fix/SKILL.md` step 4 read it before the first edit that changes a signature, type, or data shape other functions use; `work`'s bullet also has the reply name the shape kept and the one dropped | Whether it still sketches two shapes (types, signatures, module boundaries) and picks one; whether `poteto-mode`'s "Across a function boundary → architect" and the playbooks' architect steps still state the condition |
+| `architect` | `skills/work/SKILL.md` ("While working"), `skills/work/references/playbooks.md`, and `skills/bug-fix/SKILL.md` step 4 read it before the first edit that changes a signature, type, or data shape other functions use; `work`'s bullet also has the reply name the shape kept and the one dropped, and holds the two skips (`skip: inside one function`, `skip: shape given`), which `bug-fix` repeats | Whether it still sketches two shapes (types, signatures, module boundaries) and picks one; whether `poteto-mode`'s "Across a function boundary → architect" and the playbooks' architect steps still state the condition |
 
-After changing the `architect` condition, run `--case architect-read-before-cross-boundary-feature` and `--case one-function-change-skips-architect` (see `evals/README.md`).
+After changing the `architect` condition, run `--case architect-read-before-cross-boundary-feature`, `--case one-function-change-skips-architect`, `--case shape-given-skips-architect`, and `--case bug-fix-shared-signature-reads-architect` (see `evals/README.md`).
 
 After changing `tests.md` or `premise.md`, run their three evals (`principle-copied-test-flagged-on-ship`, `principle-twice-failed-check-writes-premise`, `principle-no-test-change-adds-no-step`; see `evals/README.md`).
 
