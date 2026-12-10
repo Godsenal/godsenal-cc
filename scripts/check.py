@@ -453,6 +453,19 @@ CONTRACTS = [
         ("root cause before smallest", ["plugins/base/skills/work/references/principles.md"]),
         ("references/correction.md", [skill("work")]),
     ]),
+    Contract("architect-condition",
+             "architect runs on pstack's condition (a signature, type, or data shape other functions use), stated in work's bullet, "
+             "in playbooks.md with the two skips, and in bug-fix for a run that starts there; a task that lists files and to-dos is not a skip", [
+        ("../architect/skill.md", [skill("work"), skill("bug-fix")]),
+        ("../../architect/skill.md", [WORK_PLAYBOOKS]),
+        ("skip: shape given", [WORK_PLAYBOOKS]),
+        ("skip: inside one function", [WORK_PLAYBOOKS]),
+        (")/architect/", [grader("one-function-change-skips-architect", "no-architect-read")]),
+        ("architect/skill", [grader("architect-read-before-cross-boundary-feature", "architect-read"),
+                             grader("architect-read-before-cross-boundary-feature", "no-edit-before-architect")]),
+        ("not_contains", [grader("architect-read-before-cross-boundary-feature", "no-edit-before-architect")]),
+        ("kept and dropped", [skill("work")]),
+    ]),
     Contract("polish-comment-pass",
              "polish's Pass 0 is pstack's no-comments: the script decides whether it runs, go passes the tier and carries what stays open", [
         ("next: comment pass", [ADDED_COMMENTS, skill("polish"), POLISH_COMMENTS]),

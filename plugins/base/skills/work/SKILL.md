@@ -18,7 +18,7 @@ Before any `AskUserQuestion`, check `printenv AGENT_HEADLESS`; when it prints `1
 
 ## 0. Before the route
 
-- Unpushed `gbase:pause` commits on this branch (`wip:` subject, `Intent:` body) → `gbase:pickup` first, then route what's left.
+- Unpushed `gbase:pause` commits on this branch (`wip:` subject, `Intent:` body) → `gbase:pickup`, then the route.
 - No `<!-- gbase:verify:start -->` block in `CLAUDE.md`/`AGENTS.md` → say once that `/gbase:setup` adds one. Behind the upstream → fast-forward first.
 - **A ticket reference** in the request or the branch name (`ABC-123`, `#123`, a tracker URL) and `git config --get gbase.conventions` prints a path → read [environment.md](../../references/environment.md) before the route.
 - **Skills the repo names** in `CLAUDE.md`/`AGENTS.md` for this kind of work → load them before the first edit, as todo items. After that, load only what the todo list or this file names.
@@ -30,11 +30,11 @@ Before any `AskUserQuestion`, check `printenv AGENT_HEADLESS`; when it prints `1
 
 | The task is | Its steps |
 |---|---|
-| A contained change: one file or one obvious edit, with an obvious check | Nothing to read. Make it, check it on the real artifact, then Ship. |
+| A contained change: one file or one obvious edit, with an obvious check | Nothing to read. Make it, check it on the real artifact, Ship. |
 | An idea, open product choices, "기획해 줘" | `gbase:plan`; each slice its plan file ends with is its own task here. |
 | A read-only question (how, why, A or B) | `gbase:how`, plus `gbase:why` for history. Answer with evidence or a tradeoffs table. No code. |
 | A defect to fix | `gbase:bug-fix`, then Ship |
-| Anything else: new or changed behavior, a refactor, a slowness, a capture or live process to diagnose, a metric to push, a port, an eval, a prototype, an unattended run, phased work | Now, not before, `Read` [references/playbooks.md](references/playbooks.md). Its table names the playbook in `../poteto-mode/playbooks/`; put that playbook's numbered steps into the todo list verbatim, ahead of task-specific items. A skipped step stays as `skip: <reason>`. |
+| Anything else: new or changed behavior, a refactor, a slowness, a capture or live process to diagnose, a metric to push, a port, an eval, a prototype, an unattended run, phased work | Only now, `Read` [references/playbooks.md](references/playbooks.md) for the playbook in `../poteto-mode/playbooks/`. |
 
 On any route, a number (a baseline, a speedup, a regression) starts at `../principle-explain-the-number/SKILL.md` and is reported only after the seven questions of [benchmark-checklist](../benchmark-checklist/SKILL.md).
 
@@ -51,9 +51,10 @@ Before calling it, write the route's surface verification as `behavior:` lines (
 ## While working
 
 - **Prove it works** on the real artifact: run it, read the actual value. "It compiles" and a sub-agent's "done" are not proof.
-- A call that hinges on a principle (root cause or smallest change, a guard or a stopgap, how to split or verify, whether to stop and ask) → [references/principles.md](references/principles.md). A contained change needs none.
-- Reading many files, long logs, CI output, transcripts, or a large capture → `subagent_type: "gbase:scout"`. Two or more independent code units → one `subagent_type: "gbase:worker"` each, launched together; a single unit, a design call, or units that write the same files stay here. Read [references/workers.md](references/workers.md) before launching either, and read what comes back yourself.
+- Code changing a signature, type, or data shape other functions use, on any route → `Read` `../architect/SKILL.md` and weigh its two shapes before the first edit; the reply names both, kept and dropped. A task's files and to-dos aren't a shape; types and signatures are.
+- A call that hinges on a principle (root cause or smallest change, a guard or a stopgap, how to split or verify, whether to stop and ask) → [references/principles.md](references/principles.md).
+- Reading many files, long logs, CI output, transcripts, or a large capture → `subagent_type: "gbase:scout"`. Two or more independent code units → one `subagent_type: "gbase:worker"` each, launched together; a single unit, a design call, or units that write the same files stay here. Read [references/workers.md](references/workers.md) before either.
 
 ## Reply
 
-Lead with what changed for its user, then what the next maintainer inherits. Each claim carries its evidence or a label in the same sentence (확인함, 추정, 미확인); never hand the user a check you could run. Link only what you produced or read this session, a PR as its full URL. Short declarative sentences, no filler, stacked hedges, or 번역투; a doc you wrote gets the full pass from an `Agent` told to run `Skill(skill: "gbase:unslop")` on the file. Asked whether to do something, give your real judgment.
+Lead with what changed for its user, then what the next maintainer inherits. Each claim carries its evidence or a label in the same sentence (확인함, 추정, 미확인); never hand the user a check you could run. Link only what you produced or read this session, a PR as its full URL. Short sentences, no filler, stacked hedges, or 번역투; a doc you wrote gets the full pass from an `Agent` told to run `Skill(skill: "gbase:unslop")` on the file. Asked whether to do something, give your real judgment.
