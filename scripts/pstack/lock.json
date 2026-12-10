@@ -39,7 +39,12 @@
     "architect": {
       "mode": "follow",
       "hash": "bb1d23b535f4a6dd",
-      "out": "c47f4d1a2f952f9b"
+      "out": "c47f4d1a2f952f9b",
+      "used_by": [
+        "skills/work/SKILL.md",
+        "skills/work/references/playbooks.md",
+        "skills/bug-fix/SKILL.md"
+      ]
     },
     "arena": {
       "mode": "follow",

@@ -1,6 +1,6 @@
 # Following a pstack playbook under `work`
 
-Read once per session, before the first playbook. The playbooks in `../../poteto-mode/playbooks/` are generated copies of pstack's (never edited here), written for Cursor and for pstack on its own. Follow their steps with these changes; where a playbook and `work` differ, `work` wins.
+Read once per session, before the first playbook. The playbooks in `../../poteto-mode/playbooks/` are generated copies of pstack's (never edited here), written for Cursor and for pstack on its own. Put the playbook's numbered steps into the todo list verbatim, ahead of task-specific items; a skipped step stays as `skip: <reason>`. Follow the steps with these changes; where a playbook and `work` differ, `work` wins.
 
 | The task is | Its playbook in `../../poteto-mode/playbooks/` |
 |---|---|
@@ -20,7 +20,8 @@ No row fits → say so and plan the steps under [principles.md](principles.md).
 - **"Trace the affected subsystem"** is `gbase:how`, skipped when the task names the files and the shape (`skip: the task names the files`).
 - **"The control skill", "the matching surface"** is the repo's verify skill (`.claude/skills/verify-*/` or `.claude/skills/verify/`), else the CLI or the screen itself. Type check and tests alone are not the surface.
 - **"Delegate to a subagent"** follows `work`'s subagent rule ([workers.md](workers.md)): `gbase:worker` for code, `gbase:scout` for reading, no `model`, no reasoning level. A single unit, a design call, or units that write the same files stay in the main session, even where the playbook calls delegation mandatory.
-- **A skill a step names** (`architect`, `arena`, `interrogate`, `swarm`, `tdd`, `show-me-your-work`, a `principle-*`) is read at `../../<name>/SKILL.md` when that step is reached and the call it settles is still open. A shape the task already gives skips it with the reason. `/loop` is the session's `loop` skill when it has one.
+- **`architect`** runs on `work`'s "While working" condition, which is pstack's: a change to a signature, type, or data shape other functions use reads `../../architect/SKILL.md` and weighs its two shapes before the first edit. A task that lists files and to-dos says where the code goes, not what shape it takes: of 28 feature and refactoring runs none read it, and the two that kept the step skipped it as "shape given by task". Two skips, each a todo item: `skip: inside one function`, and `skip: shape given` when the task itself writes out the types, signatures, and module boundaries.
+- **Another skill a step names** (`arena`, `interrogate`, `swarm`, `tdd`, `show-me-your-work`, a `principle-*`) is read at `../../<name>/SKILL.md` when that step is reached and the call it settles is still open. `/loop` is the session's `loop` skill when it has one.
 - **A "throughput checkpoint"** stays as the playbook writes it: four todo items, or the one `n/a` line.
 - **A question a playbook would ask** follows `work`'s Headless section, and a step that "waits for the operator" is a `결정 필요:` line in a headless run.
 - **`multi-phase-plan.md` ends at the plan file** ("Do not implement"). When the task also asks for the first phase, build that one PR by its own route after the plan is written; every later phase is a `남은 작업:` line that names the plan file.

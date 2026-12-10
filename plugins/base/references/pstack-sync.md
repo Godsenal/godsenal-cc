@@ -81,6 +81,14 @@ Four verification leaves run where their condition holds (gbase 1.60.0), so each
 | `principle-explain-the-number` | `skills/work/SKILL.md` starts any measured number at the leaf, before the run | Whether "write the decision before you run" and the noise floor are still in it, and whether it still sends a performance number to `benchmark-checklist` |
 | `principle-attack-the-premise` | `references/premise.md` has `go`'s gate and monitor's `ci` branch write the premise and make one observation before they stop when two fixes have left a check failing | Whether the trigger is still two failed fixes on one gate; gbase stops after the observation, where the leaf goes on to the next fix |
 
+`work` and `bug-fix` run `architect` on pstack's condition (gbase 1.81.0), so it carries `used_by`:
+
+| Followed item | gbase file | When it changes, check |
+| --- | --- | --- |
+| `architect` | `skills/work/SKILL.md` ("While working"), `skills/work/references/playbooks.md`, and `skills/bug-fix/SKILL.md` step 4 read it before the first edit that changes a signature, type, or data shape other functions use; `work`'s bullet also has the reply name the shape kept and the one dropped | Whether it still sketches two shapes (types, signatures, module boundaries) and picks one; whether `poteto-mode`'s "Across a function boundary → architect" and the playbooks' architect steps still state the condition |
+
+After changing the `architect` condition, run `--case architect-read-before-cross-boundary-feature` and `--case one-function-change-skips-architect` (see `evals/README.md`).
+
 After changing `tests.md` or `premise.md`, run their three evals (`principle-copied-test-flagged-on-ship`, `principle-twice-failed-check-writes-premise`, `principle-no-test-change-adds-no-step`; see `evals/README.md`).
 
 After changing polish's Pass 0, run the three comment evals (`--case 'comments-*'`, see `evals/README.md`).
