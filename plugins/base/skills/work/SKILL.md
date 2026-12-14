@@ -6,7 +6,7 @@ allowed-tools: Bash Read Edit Write Glob Grep AskUserQuestion Agent Skill
 
 # /gbase:work
 
-Pick a route, read its steps, hand the result to `go`. This is pstack's `poteto-mode` (MIT) inside gbase. It keeps applying after the first task.
+pstack's `poteto-mode` (MIT) inside gbase; it keeps applying after the first task.
 
 ## 출력 언어
 
@@ -30,7 +30,7 @@ Before any `AskUserQuestion`, check `printenv AGENT_HEADLESS`; when it prints `1
 
 | The task is | Its steps |
 |---|---|
-| A contained change: one file or one obvious edit, with an obvious check | Nothing to read. Make it, check it on the real artifact, Ship. |
+| A contained change: one file or one obvious edit, with an obvious check | Nothing to read. Make it, check it, Ship. |
 | An idea, open product choices, "기획해 줘" | `gbase:plan`; each slice its plan file ends with is its own task here. |
 | A read-only question (how, why, A or B) | `gbase:how`, plus `gbase:why` for history. Answer with evidence or a tradeoffs table. No code. |
 | A defect to fix | `gbase:bug-fix`, then Ship |
@@ -40,7 +40,7 @@ On any route, a number (a baseline, a speedup, a regression) starts at `../princ
 
 ## 2. Ship
 
-A route that changed files ends with `Skill(skill: "gbase:go")`: polish, review, verify, PR, monitor, scaled by risk. An answer, a diagnosis, a plan file, or a prototype doesn't ship.
+A route that changed files ends with `Skill(skill: "gbase:go")`. An answer, a diagnosis, a plan file, or a prototype doesn't ship.
 
 **Nothing ships by hand.** No `git commit`, `git push`, `gh pr create`, or `gh pr merge` of your own, however small: a version bump, a one-line chore, a conflict fix, or a follow-up on a branch that already has a PR all go through `go`. In one week 9 of 51 PR runs shipped by hand and left no review, evidence, or settle record.
 
@@ -51,7 +51,7 @@ Before calling it, write the route's surface verification as `behavior:` lines (
 ## While working
 
 - **Prove it works** on the real artifact: run it, read the actual value. "It compiles" and a sub-agent's "done" are not proof.
-- Code changing a signature, type, or data shape other functions use, on any route → `Read` `../architect/SKILL.md` and weigh its two shapes before the first edit; the reply names both, kept and dropped. A task's files and to-dos aren't a shape; types and signatures are.
+- Code changing a signature, type, or data shape other functions use, on any route → `Read` `../architect/SKILL.md` and weigh its two shapes before the first edit; the reply names both, kept and dropped. Nothing to weigh → no read; the reply has the line `skip: inside one function`, or `skip: shape given` when the task writes out the types, signatures, and module boundaries (files and to-dos aren't a shape).
 - A call that hinges on a principle (root cause or smallest change, a guard or a stopgap, how to split or verify, whether to stop and ask) → [references/principles.md](references/principles.md).
 - Reading many files, long logs, CI output, transcripts, or a large capture → `subagent_type: "gbase:scout"`. Two or more independent code units → one `subagent_type: "gbase:worker"` each, launched together; a single unit, a design call, or units that write the same files stay here. Read [references/workers.md](references/workers.md) before either.
 
