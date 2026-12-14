@@ -13,13 +13,16 @@ working tree are left as they were. The mark is kept in `<git dir>/gbase/stage-m
 owes, so neither has to be carried between calls.
 
   mark    `finder: … — owed` and `next: launch polish and the finder in one message`,
-          or `finder: none — …` and `next: launch polish`
+          or `finder: none — …` and `next: launch polish`. On `low`, a change with no code line (docs or prose
+          only) adds `polish: skip — no code line in the change` and launches the finder alone, or nothing.
+          When git fails it still names what to launch, after `mark: none — git failed`: neither decision
+          needs git, and a run told only to "read the diff" launched no polish at all.
   polish  `next: review the polish delta` (a line that is not a comment changed),
           `next: wait for the finder` (owed, no code changed), or `next: nothing to review`
   review  `next: comment pass on review's fixes` (a fix added a comment), or `next: nothing to polish`
 
-When git can't produce the diff it exits 1 with `next: read the diff yourself — …`: the same decision,
-made by reading.
+When git can't produce the diff, `polish` and `review` exit 1 with `next: read the diff yourself — …`: the
+same decision, made by reading; `mark` exits 1 too, after the lines above.
 """
 import importlib.machinery
 import importlib.util
@@ -184,12 +187,15 @@ def owed_finder(risk, no_review):
     return None if no_review else f"code-review {risk}"
 
 
+DIFF_FLAGS = ("--no-color", "--no-ext-diff", "--no-renames", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/",
+              "-U0")  # the parsers read `a/` and `b/`, whatever diff.noprefix says
+
+
 def delta():
     """What changed since the mark: (now, the -U0 diff, files changed, the `diff:` line)."""
     mark, finder = read_mark()
     now = snapshot()
-    diff = git("diff", "--no-color", "--no-ext-diff", "--no-renames", "--no-relative", "--src-prefix=a/",
-               "--dst-prefix=b/", "-U0", mark, now)  # the parsers read `a/` and `b/`, whatever diff.noprefix says
+    diff = git("diff", *DIFF_FLAGS, mark, now)
     files = sum(line.startswith("diff --git ") for line in diff.splitlines())
     return now, finder, diff, files, f"diff: git diff --no-relative {mark} {now}"
 
@@ -202,16 +208,91 @@ def plural(n, word):
     return f"{n} {word}{'s' if n != 1 else ''}"
 
 
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
+def scope_diff(tree):
+    """The change go's Step 1 targets: uncommitted edits, else the unpushed commits, else the run of
+    gbase:pause commits at the tip, else the latest commit. "" when none can be read: polish runs."""
+    try:
+        git("rev-parse", "--verify", "-q", "HEAD")
+    except subprocess.CalledProcessError:  # no commit yet: everything is uncommitted
+        return git("diff", *DIFF_FLAGS, EMPTY_TREE, tree)
+    diff = git("diff", *DIFF_FLAGS, "HEAD", tree)
+    if diff.strip():
+        return diff
+    try:  # three dots: from the merge base, so upstream's newer commits are not counted
+        diff = git("diff", *DIFF_FLAGS, "@{upstream}...HEAD")
+        bases = ["HEAD~1"]  # pushed pause commits are not go's target
+    except subprocess.CalledProcessError:
+        diff, bases = "", [pause_base(), "HEAD~1"]
+    if diff.strip():
+        return diff
+    for base in filter(None, bases):
+        try:
+            return git("diff", *DIFF_FLAGS, git("rev-parse", "--verify", "-q", base).strip(), "HEAD")
+        except subprocess.CalledProcessError:
+            continue
+    return ""
+
+
+def pause_base():
+    """The commit under the run of gbase:pause commits (`wip:` subject, `Intent:` body) at the tip, or None."""
+    count = 0
+    for entry in git("log", "-z", "--format=%s%n%b").split("\0"):
+        subject, _, body = entry.partition("\n")
+        if not (subject.startswith("wip:") and any(line.startswith("Intent:") for line in body.splitlines())):
+            break
+        count += 1
+    if not count:
+        return None
+    try:
+        return git("rev-parse", "--verify", "-q", f"HEAD~{count}").strip()
+    except subprocess.CalledProcessError:  # every commit is a pause commit
+        return EMPTY_TREE
+
+
+def polish_owed(risk, tree):
+    if risk != "low":
+        return True
+    diff = scope_diff(tree)  # a comment added to code is polish's too: its comment pass audits it
+    return not diff.strip() or bool(code_lines(diff)) or any(AC.scan(diff).values())
+
+
+def launches(finder, polish_runs, later):
+    tail = f"; {later}" if later else ""
+    if finder and polish_runs:
+        return f"next: launch polish and the finder in one message: the finder's Agent is in {REVIEW}, which Steps 2–3 follow{tail}"
+    if finder:
+        return f"next: launch the finder: its Agent is in {REVIEW}, which Steps 2–3 follow{tail}"
+    if polish_runs:
+        return f"next: launch polish{tail}"
+    return "next: nothing to launch — go on to Step 4"
+
+
+def finder_line(finder):
+    return f"finder: {finder} — owed" if finder else "finder: none — review skipped (--no-review, or a scope review skips)"
+
+
 def mark(risk, no_review=False):
     mark_file().unlink(missing_ok=True)  # a mark this call fails to write must not leave an earlier run's behind
     tree = snapshot()
     finder = owed_finder(risk, no_review)
-    set_mark(tree, finder)
-    if finder:
-        return [f"mark: {tree}", f"finder: {finder} — owed",
-                f"next: launch polish and the finder in one message: the finder's Agent is in {REVIEW}, which Steps 2–3 follow; "
-                f"its later calls are `{Path(__file__).resolve()} polish|review`"]
-    return [f"mark: {tree}", "finder: none — review skipped (--no-review, or a scope review skips)", "next: launch polish"]
+    set_mark(tree, finder)  # before polish_owed: a scope git can't read must not cost the mark
+    polish_runs = polish_owed(risk, tree)
+    head = [f"mark: {tree}", finder_line(finder)]
+    if not polish_runs:
+        head.append("polish: skip — no code line in the change")
+    later = f"its later calls are `{Path(__file__).resolve()} polish|review`" if finder else ""
+    return [*head, launches(finder, polish_runs, later)]
+
+
+def mark_without_git(risk, no_review):
+    finder = owed_finder(risk, no_review)
+    return ["mark: none — git failed", finder_line(finder),
+            launches(finder, True, "each in its own Agent as Step 2 says, git or not: each stage reads the "
+                                   "diff itself when git fails; no mark was taken, so take each stage's changes "
+                                   "from its report, not from `stage-delta polish|review`")]
 
 
 def polish():
@@ -242,10 +323,14 @@ def review():
             f"next: comment pass on review's fixes — polish's comment pass, risk: low, on the rows above; read {DELTAS}"]
 
 
+def read_it_yourself(how):
+    return lambda: [f"next: read the diff yourself — {how}"]
+
+
 COMMANDS = {
-    "mark": (mark, f"take each stage's changes from its report; the finder is owed on every tier, by {REVIEW}"),
-    "polish": (polish, "a polish edit to a line that is not a comment → review it; none → nothing to review"),
-    "review": (review, "a comment a review fix added → comment pass on it; none → nothing to polish"),
+    "mark": (mark, mark_without_git),
+    "polish": (polish, read_it_yourself("a polish edit to a line that is not a comment → review it; none → nothing to review")),
+    "review": (review, read_it_yourself("a comment a review fix added → comment pass on it; none → nothing to polish")),
 }
 
 
@@ -257,12 +342,12 @@ def main(argv):
     else:
         print(__doc__.strip())
         return 0 if argv and argv[0] in ("-h", "--help") else 2
-    run, by_hand = COMMANDS[argv[0]]
+    run, without_git = COMMANDS[argv[0]]
     try:
         print("\n".join(run(*args)))
     except (subprocess.CalledProcessError, OSError) as error:
         print(f"stage-delta: {(getattr(error, 'stderr', '') or str(error)).strip()}", file=sys.stderr)
-        print(f"next: read the diff yourself — {by_hand}")
+        print("\n".join(without_git(*args)))
         return 1
     return 0
 
