@@ -459,7 +459,7 @@ CONTRACTS = [
              "and in bug-fix for a run that starts there; a task that lists files and to-dos is not a skip", [
         ("../architect/skill.md", [skill("work"), skill("bug-fix")]),
         ("../../architect/skill.md", [WORK_PLAYBOOKS]),
-        ("skip: shape given", [skill("work"), skill("bug-fix"), grader("shape-given-skips-architect", "skip-reason-left")]),
+        ("skip: shape given", [skill("work"), skill("bug-fix"), "plugins/base/evals/shape-given-skips-architect/recorded/skip-reason-left.md"]),
         ("skip: inside one function", [skill("work")]),
         (")/architect/", [grader("one-function-change-skips-architect", "no-architect-read"),
                           grader("cover-bug-fix-starts-with-reproduce", "no-architect-read"),
