@@ -1,6 +1,6 @@
 # Pre-PR review: Steps 2 and 3
 
-Read before Step 2 on every risk tier. Fixes found before the PR land in its first commits, not in CI reruns after it opens; that holds for `low` too.
+Read before Step 2 on every tier. Fixes found before the PR land in its first commits, not in CI reruns after it opens, `low` too.
 
 ## Step 2: the finder, in the same message as polish
 
@@ -19,7 +19,7 @@ Agent(subagent_type: "general-purpose", run_in_background: true, description: "r
 
 ## Step 3: judge and fix
 
-When polish returns, run `stage-delta polish` and do what its `next:` says (it may send you to [deltas.md](deltas.md)). Wait for the findings; a failed one is skipped (Step 6 drops `--no-review`). Then hand the findings to review's judgment stages, in a subagent:
+When polish returns (or `polish: skip`), run `stage-delta polish` and do what its `next:` says (it may send you to [deltas.md](deltas.md)). Wait for the findings; a failed one is skipped (Step 6 drops `--no-review`). Then hand the findings to review's judgment stages, in a subagent:
 
 ```
 Agent(subagent_type: "general-purpose", run_in_background: false, description: "review",

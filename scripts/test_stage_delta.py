@@ -127,16 +127,123 @@ class Mark(Repo):
         finally:
             objects.chmod(0o755)
         self.assertEqual(code, 1)
-        self.assertTrue(out[-1].startswith("next: read the diff yourself — take each stage's changes"), out)
+        self.assertTrue(out[-1].startswith("next: launch polish and the finder in one message"), out)
         self.assertFalse(stale.exists())
         code, out = self.run_script("polish")
         self.assertEqual(code, 1, out)
 
-    def test_outside_a_repo_mark_says_read_the_diff_yourself(self):
+    def test_a_failed_mark_still_names_what_to_launch(self):
         with tempfile.TemporaryDirectory() as bare:
             code, out = self.run_script("mark", "medium", cwd=bare)
         self.assertEqual(code, 1)
-        self.assertTrue(out[-1].startswith("next: read the diff yourself — take each stage's changes"), out)
+        self.assertEqual(out[0], "mark: none — git failed")
+        self.assertEqual(out[1], "finder: code-review medium — owed")
+        self.assertTrue(out[-1].startswith("next: launch polish and the finder in one message"), out)
+        self.assertIn("take each stage's changes from its report", out[-1])
+        self.assertIn("in its own Agent as Step 2 says, git or not", out[-1])
+
+    def test_a_failed_mark_keeps_no_review(self):
+        with tempfile.TemporaryDirectory() as bare:
+            code, out = self.run_script("mark", "low", "--no-review", cwd=bare)
+        self.assertEqual(code, 1)
+        self.assertEqual(out[1], "finder: none — review skipped (--no-review, or a scope review skips)")
+        self.assertTrue(out[-1].startswith("next: launch polish;"), out)
+        self.assertNotIn("owed", "\n".join(out))
+
+    def test_a_low_docs_only_change_skips_polish_but_not_the_finder(self):
+        self.write("README.md", "# tally\n\n## Instalation\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "readme")
+        self.write("README.md", "# tally\n\n## Installation\n")
+        code, out = self.run_script("mark", "low")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out[1:3], ["finder: code-review low — owed", "polish: skip — no code line in the change"])
+        self.assertTrue(out[-1].startswith("next: launch the finder:"), out)
+        _, out = self.run_script("mark", "low", "--no-review")
+        self.assertEqual(out[-1], "next: nothing to launch — go on to Step 4")
+
+    def test_a_docs_only_change_above_low_still_gets_polish(self):
+        self.write("README.md", "# a\n")
+        code, out = self.run_script("mark", "medium")
+        self.assertNotIn("polish: skip — no code line in the change", out)
+        self.assertTrue(out[-1].startswith("next: launch polish and the finder"), out)
+
+    def test_a_low_code_change_gets_polish(self):
+        self.write("src/a.ts", "export const a = 3;\nexport const b = 2;\n")
+        _, out = self.run_script("mark", "low")
+        self.assertTrue(out[-1].startswith("next: launch polish and the finder"), out)
+
+    def test_a_committed_low_docs_change_skips_polish(self):
+        self.write("docs/guide.md", "Instalation\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "docs")
+        _, out = self.run_script("mark", "low")
+        self.assertIn("polish: skip — no code line in the change", out)
+
+    def test_unpushed_commits_with_code_get_polish(self):
+        bare = tempfile.TemporaryDirectory()
+        self.addCleanup(bare.cleanup)
+        upstream = Path(bare.name) / "up.git"
+        subprocess.run(["git", "clone", "-q", "--bare", str(self.dir), str(upstream)], env=ENV, check=True)
+        self.git("remote", "add", "origin", str(upstream))
+        self.git("fetch", "-q", "origin")
+        self.git("branch", "-u", "origin/main")
+        self.write("src/a.ts", "export const a = 5;\nexport const b = 2;\n")
+        self.git("commit", "-qam", "wip: code")
+        self.write("docs/guide.md", "Instalation\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "wip: docs")
+        _, out = self.run_script("mark", "low")
+        self.assertNotIn("polish: skip — no code line in the change", out)
+
+    def test_a_low_comment_only_change_to_code_gets_polish(self):
+        self.write("src/a.ts", "// workaround: retry twice because the API flakes\nexport const a = 1;\nexport const b = 2;\n")
+        code, out = self.run_script("mark", "low")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("polish: skip — no code line in the change", out)
+        self.assertTrue(out[-1].startswith("next: launch polish and the finder"), out)
+
+    def test_low_in_a_repo_with_no_commits_still_marks(self):
+        fresh = tempfile.TemporaryDirectory()
+        self.addCleanup(fresh.cleanup)
+        subprocess.run(["git", "init", "-q"], cwd=fresh.name, env=ENV, check=True)
+        (Path(fresh.name) / "a.ts").write_text("f();\n")
+        code, out = self.run_script("mark", "low", cwd=fresh.name)
+        self.assertEqual(code, 0, out)
+        self.assertNotEqual(out[0], "mark: none — git failed")
+        self.assertTrue(out[-1].startswith("next: launch polish and the finder"), out)
+        (Path(fresh.name) / "a.ts").unlink()
+        (Path(fresh.name) / "README.md").write_text("# a\n")
+        _, out = self.run_script("mark", "low", cwd=fresh.name)
+        self.assertIn("polish: skip — no code line in the change", out)
+
+    def test_unpushed_pause_commits_without_upstream_are_read_together(self):
+        self.write("src/a.ts", "export const a = 5;\nexport const b = 2;\n")
+        self.git("commit", "-qam", "wip: code", "-m", "Intent: finish a")
+        self.write("README.md", "# a\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "wip: docs", "-m", "Intent: finish a")
+        _, out = self.run_script("mark", "low")
+        self.assertNotIn("polish: skip — no code line in the change", out)
+
+    def test_upstreams_newer_commits_are_not_the_change(self):
+        bare = tempfile.TemporaryDirectory()
+        self.addCleanup(bare.cleanup)
+        upstream = Path(bare.name) / "up.git"
+        subprocess.run(["git", "clone", "-q", "--bare", str(self.dir), str(upstream)], env=ENV, check=True)
+        other = Path(bare.name) / "other"
+        subprocess.run(["git", "clone", "-q", str(upstream), str(other)], env=ENV, check=True)
+        (other / "src/a.ts").write_text("export const a = 9;\nexport const b = 2;\n")
+        subprocess.run(["git", "commit", "-qam", "code"], cwd=other, env=ENV, check=True)
+        subprocess.run(["git", "push", "-q", "origin", "HEAD:main"], cwd=other, env=ENV, check=True)
+        self.git("remote", "add", "origin", str(upstream))
+        self.git("fetch", "-q", "origin")
+        self.git("branch", "-u", "origin/main")
+        self.write("docs/guide.md", "Instalation\n")
+        self.git("add", "-A")
+        self.git("commit", "-qm", "docs")
+        _, out = self.run_script("mark", "low")
+        self.assertIn("polish: skip — no code line in the change", out)
 
     def test_from_a_subdirectory_it_starts_from_the_real_index(self):
         self.write("gen/x.py", "a = 1\n")
