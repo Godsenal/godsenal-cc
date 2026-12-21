@@ -31,7 +31,7 @@ description: >-
 ```
 0. kickoff      아이디어 인터뷰 + 결정 확정 + HARNESS.md 생성   ← 지금 여기
 1. scaffold     Expo 환경세팅 (최신 SDK, 컨벤션, CLAUDE.md)
-2. design       디자인 결정 세션 (taste/mobile-ui 스킬) → tokens + DESIGN.md
+2. design       디자인 결정 세션 (gbase design-refs·design-taste) → tokens + DESIGN.md
 3. backend      Supabase 백엔드 (보안모델, 마이그레이션 규율)     [백엔드 필요 시]
 4. cicd         GitHub Actions + EAS 파이프라인
 5. analytics    PostHog 계측 (제품분석 + 에러트래킹 + 로그)
@@ -90,7 +90,7 @@ description: >-
 
 ### D. 디자인
 - 여기서는 **방향성만** 잡는다(레퍼런스 앱 2~3개, 무드 키워드, 톤). 구체 결정(타이포/컬러/토큰)은
-  design 스킬이 taste 스킬들과 함께 진행한다고 안내.
+  design 단계(`/gapp:design`)가 진행한다고 안내.
   떠오르는 레퍼런스가 없고 gbase 가 설치돼 있으면 `gbase:design-refs` 로 실제 앱 화면을 보고 고르자고 권한다.
 - 한국어 앱이면 미리 경고: 시스템 폰트 폴백으로 한글이 깨지는 사고가 흔하다 → 번들 폰트 전제.
 
