@@ -1,36 +1,56 @@
 # Korean tells
 
-The rules in `SKILL.md` apply to Korean too; this file is the forms they take in Korean, plus the ones only Korean has. Read every section before rewriting Korean text: the first section holds the tells a past pass missed in a real Korean portfolio, so they come before the familiar 번역투.
+The rules in `SKILL.md` apply to Korean too; this file is the forms they take in Korean, plus the ones only Korean has. Read every section before rewriting Korean text. The first four sections say when not to change a passage and what never changes; the pattern sections after them start with the tells a past pass missed in a real Korean portfolio.
 
-Pattern coverage was checked against [im-not-ai](https://github.com/epoko77-ai/im-not-ai) (MIT; its A–J taxonomy), [daleseo/korean-skills](https://github.com/daleseo/korean-skills) `humanizer` (MIT), [NomaDamas/k-skill](https://github.com/NomaDamas/k-skill) `korean-humanizer` (MIT), [sangrokjung/claude-forge](https://github.com/sangrokjung/claude-forge) `humanize-korean` (MIT), [woonjangahn's tropes gist](https://gist.github.com/woonjangahn/3ad4d8fe1804aed2e7cafc9493ec566f), and [양파고's Humanize-KR breakdown](https://yangphago.oopy.io/3bd62b09-b72b-809d-bb7e-e96e54381c4a). The rules and examples below are written for gbase, not copied.
+Pattern coverage was checked against [im-not-ai](https://github.com/epoko77-ai/im-not-ai) (MIT; its A–J taxonomy, genre table, and rewriting playbook), [blader/humanizer](https://github.com/blader/humanizer) (MIT; the leave-it-alone and single-match rules), [daleseo/korean-skills](https://github.com/daleseo/korean-skills) `humanizer` (MIT), [NomaDamas/k-skill](https://github.com/NomaDamas/k-skill) `korean-humanizer` (MIT), [sangrokjung/claude-forge](https://github.com/sangrokjung/claude-forge) `humanize-korean` (MIT), [evergreentree97/K-Humanizer](https://github.com/evergreentree97/K-Humanizer) (MIT), [woonjangahn's tropes gist](https://gist.github.com/woonjangahn/3ad4d8fe1804aed2e7cafc9493ec566f), and [양파고's Humanize-KR breakdown](https://yangphago.oopy.io/3bd62b09-b72b-809d-bb7e-e96e54381c4a). The claim-headline rule follows Michael Alley's assertion-evidence slides ([ASEE study](https://peer.asee.org/testing-the-effect-of-sentence-headlines-in-teaching-slides.pdf)); the 의·적·것 padding rule follows 김정선, 『내 문장이 그렇게 이상한가요?』. The rules and examples below are written for gbase, not copied.
 
-## Before you rewrite
+## Before you change anything
+
+- **무엇이 어색한지 한 줄로 말할 수 없으면 고치지 않는다.** 문단을 고치기 전에 걸린 패턴 이름과 걸린 말을 속으로 한 줄 적는다. 적을 게 없으면 그 문단은 원문 그대로 돌려준다. 글 전체에 티가 거의 없으면 고치지 않고 "이미 자연스럽다"고 답한다.
+- **패턴 하나에 한 번 걸린 것으로는 근거가 안 된다.** "또한" 한 번, "~에 대해" 한 번, 문장형 제목 하나처럼 약한 신호는 다른 패턴과 겹칠 때만 고친다. 제목을 명사구로 바꾸기, 섹션 합치기나 지우기 같은 구조 변경은 두 가지 넘는 근거가 겹쳐야 한다(예: 누구 문서에나 들어갈 문장이면서 앞 사례를 되풀이하는 섹션).
+- **결론과 그 세기를 지킨다.** 고친 뒤에도 문단의 결론이 같은 자리에서 같은 세기로 남아야 한다.
+
+## What never changes
 
 - **고유명사·숫자·날짜·직접 인용·코드는 한 글자도 바꾸지 않는다.** 사실을 지어내 빈칸을 채우지도 않는다. 구체적인 말로 바꾸라는 규칙은 글 안에 이미 있는 사실로만 지킨다. 그런 사실이 없으면 지운다.
-- **문체를 지킨다.** 합니다체는 합니다체로, 한다체는 한다체로, 개조식은 개조식으로 둔다. 당위("~해야 한다")나 추측("~일 수 있다")을 단정으로 바꾸지 않는다.
-- **고친 자리에 새 티를 심지 않는다.** "결국", "~하는 이유다", "단순한 X가 아니라 Y" 같은 표현을 윤문하면서 새로 만들지 않는다.
-- **작성자가 사실로 쓴 문장을 약하게 만들지 않는다.** 원문에 없던 "~일 수 있다", "~로 보인다", "~할 수 있다는 점이 걱정이었다"를 붙이지 않는다. 그 확신이 의심스러우면 문장은 그대로 두고 `확인 필요:`에 적는다. 확신을 고치는 것은 작성자의 몫이다.
+- **확신의 정도를 잠근다.** 원문에 없던 완곡("~할 수 있다", "~로 보인다", "~할 수 있다는 점이 걱정이었다")을 붙이지 않고, 원문의 완곡을 단정으로 바꾸지도 않는다. 완곡이 겹쳐 있으면 하나는 남긴다. 당위("~해야 한다")도 그대로 둔다. 확신이 의심스러우면 문장은 그대로 두고 `확인 필요:`에 적는다. 확신을 고치는 것은 작성자의 몫이다.
   - 전: 정상 매물이 지워지면 중개사는 다시 등록해야 하고 신뢰를 잃습니다.
   - 틀린 후: 정상 매물이 지워지면 중개사가 서비스를 믿지 못하게 될 수 있었습니다.
   - 맞는 후: 그대로 둔다.
+- **빼기가 먼저다.** 고친 자리에 원문에 없던 말, 비유, 상투구를 새로 심지 않는다. 이 파일 예문에 나온 표현을 다른 글에 옮겨 넣지도 않는다. "결국", "~하는 이유다", "단순한 X가 아니라 Y" 같은 티를 윤문하면서 새로 만들지 않는다.
+- **격식을 올리거나 내리지 않는다.** 합니다체는 합니다체로, 한다체는 한다체로, 개조식은 개조식으로 둔다. "했다"를 "하였다"로, 구어를 보고서체로 바꾸지 않는다.
 - 사람만 아는 것(인용이 실제 발화 그대로인지, 숫자가 실제로 그렇게 딱 떨어지는지)은 고치지 않고, 결과 글 뒤의 답에 `확인 필요:`로 적는다.
 
 ## Voice
 
-AI 티를 걷어내는 것과 글을 밋밋한 보고서체로 바꾸는 것은 다르다. 작성자가 직접 본 것을 자기 말로 쓴 문장, 구어에 가까운 표현, 장면이 보이는 문장은 패턴에 걸리지 않는 한 그대로 둔다. 고친 문장이 원문보다 생기가 없고 더 일반적이면 되돌린다. 고칠 때도 작성자의 어휘와 말투를 쓴다.
+AI 티를 걷어내는 것과 글을 밋밋한 보고서체로 바꾸는 것은 다르다. 작성자가 직접 본 것을 자기 말로 쓴 문장, 살아 있는 구어 어미, 장면이 보이는 문장은 패턴에 걸리지 않는 한 그대로 둔다. 고친 문장이 원문보다 생기가 없고 더 일반적이면 되돌린다. 고칠 때도 작성자의 어휘와 말투를 쓴다.
 - 그대로 둔다: 중개 매물은 열어 보기는 하는데, 말을 걸지 않았습니다. (직접 본 행동을 구체적으로 말한다. 명사구 "상세 페이지에서 끊기는 중개 매물 채팅"으로 바꾸면 장면이 사라진다.)
 - 그대로 둔다: 사용자가 망설인 이유는 연락에 대한 부담보다 무엇을 물어볼지 모르는 막막함에 가까웠습니다. ("막막함"은 작성자의 말이다. "몰라서 망설였습니다"로 바꾸면 뜻은 같아도 결이 사라진다.)
 - 고친다: 이 경험을 통해 사용자 중심 사고의 중요성을 깊이 깨달았습니다. → (삭제. 누구나 쓸 수 있는 문장이고 장면이 없다.)
+
+군더더기를 덜 때는 동사를 살린다. "-의", "-적", "것", "들"을 줄이되 명사를 이어 붙여 압축하지 말고 주격 조사와 동사로 푼다.
+- 전: 사용자의 연락의 부담의 해소가 목적이었습니다.
+- 후: 사용자가 연락을 덜 부담스러워하게 하는 것이 목적이었습니다.
+- 틀린 후: 사용자 연락 부담 해소 목적. (명사 압축은 군더더기를 더는 게 아니라 반대 방향이다.)
+
+**작성자의 글 샘플이 패턴보다 우선한다.** 사용자가 자기 글을 두세 문단 주면 먼저 문장 길이, 자주 쓰는 종결어미, 쉼표와 문장부호 습관을 뽑는다. 패턴 규칙이 그 습관과 부딪히면 샘플을 따른다(샘플이 늘 "~거든요"로 끝나면 그 어미를 남긴다). 샘플이 없으면 아래 장르 기준을 따른다.
+
+## Genre: 포트폴리오·이력서·자기소개서
+
+- 허용: 1인칭 서술, 구체적인 프로젝트 사건, 숫자와 직무 용어를 쓴 그대로 두기, 슬라이드나 섹션마다 주장 제목 하나.
+- 금지: 성과의 세기를 낮추거나 높이기("올렸습니다" → "올리는 데 기여했습니다", 또는 그 반대), 명사구 제목 지어내기, 원문에 없던 자기 평가 말투("~하는 역량을 갖췄습니다") 더하기.
 
 ## Structure and content
 
 **공식으로 만든 슬로건 한 줄.** "~앞에서, ~하게 만드는 PM", "~를 ~로 바꾸는 사람", "~와 ~ 사이를 잇는 개발자" 같은 문장은 어느 지원자의 이름 아래 붙여도 맞는다. 직함, 맡은 일, 대표 결과 하나를 평서문으로 쓴다.
 - 전: 집처럼 비싸고 어려운 결정 앞에서, 사용자가 첫 질문을 쉽게 꺼내게 만드는 PM
 - 후: 당근 부동산에서 매물 상세부터 채팅까지를 맡아 채팅 시작률을 7.1%에서 9.8%로 올린 PM
+- 그대로 둔다: 이 문서에만 맞는 구체적인 한 줄("허위 매물 신고 검토를 규칙으로 바꾼 운영 PM").
 
 **억지로 맞춘 세 개 묶음.** 카드 3장, 예시 3개, 형용사 3개, "첫째·둘째·셋째"가 문서 곳곳에서 반복된다. 실제로 있는 만큼만 쓴다. 세 번째 항목이 앞의 둘보다 약하거나 같은 말을 되풀이하면 뺀다. 개수만 맞추려고 채운 항목은 지우고, 진짜 항목이 넷이면 넷을 쓴다.
 - 전: +38% 채팅 시작률 / −62% 신고 처리 시간 / 11건 직접 운영한 A/B 실험
 - 후: 결과 카드는 채팅 시작률과 신고 처리 시간 두 장만 두고, 실험 11건은 소개 문장에 "A/B 실험 11건을 직접 설계하고 운영했습니다"로 넣는다.
+- 그대로 둔다: 실제로 세 개인 것("질문 버튼 3개"를 노출하는 정의서, 세 가지 신고 패턴).
 
 **누구 문서에나 들어갈 섹션.** "이렇게 일합니다", "저의 강점", "앞으로의 각오", "마치며"의 문장을 하나씩 다른 사람의 문서에 옮겨 본다. 그대로 맞으면 지운다. 이 문서에만 있는 사례가 붙어 있으면 사례만 남기고 표어는 지운다. 앞 사례가 이미 보여 준 내용을 다시 요약할 뿐인 섹션은 통째로 지운다.
 - 전: 01 숫자로 문제를 정의합니다 / 02 틀린 가설도 기록합니다 / 03 양쪽 사용자를 같이 봅니다
@@ -44,7 +64,7 @@ AI 티를 걷어내는 것과 글을 밋밋한 보고서체로 바꾸는 것은 
 - 전: 부족하다고 나온 보장마다 질문 버튼을 붙이면 상담 신청이 늘어난다. 사례 1을 옮긴 안입니다.
 - 후: 당근 부동산에서 채팅 시작률을 올린 질문 버튼을, 부족하다고 나온 보장마다 붙이면 상담 신청이 늘어난다.
 
-**작은 블록마다 붙은 문장형 제목.** 카드 하나, 목록 항목 하나, 표의 칸 하나까지 제목이 모두 "~합니다"로 끝나는 서술문이면 같은 박자가 반복된다. 이런 작은 블록의 제목만 명사구로 바꾼다. 슬라이드나 섹션의 대표 제목 하나가 구체적인 주장을 문장으로 말하는 것은 좋은 구성이다(주장이 제목이고 본문이 근거다). 그 제목은 그대로 두고, 빈 슬로건이거나 본문이 무엇을 하는지만 알려 주는 안내문일 때만 고친다.
+**작은 블록마다 붙은 문장형 제목.** (구조 변경이므로 다른 근거와 겹칠 때만.) 카드 하나, 목록 항목 하나, 표의 칸 하나까지 제목이 모두 "~합니다"로 끝나는 서술문이면 같은 박자가 반복된다. 이런 작은 블록의 제목만 명사구로 바꾼다. 슬라이드나 섹션의 대표 제목 하나가 구체적인 주장을 문장으로 말하는 것은 좋은 구성이다(주장이 제목이고 본문이 근거다). 그 제목은 그대로 두고, 빈 슬로건이거나 본문이 무엇을 하는지만 알려 주는 안내문일 때만 고친다.
 - 그대로 둔다(슬라이드 제목, 구체적 주장): 네 가지 안 중 두 가지만 만들었습니다 / 자동으로 지우지 않고, 노출만 멈추게 했습니다
 - 고친다(안내문 제목): 확인한 사실과 세운 가설을 나눠서 적었습니다 → 사실과 가설
 - 고친다(카드마다 서술문): 숫자로 문제를 정의합니다 / 틀린 가설도 기록합니다 / 양쪽 사용자를 같이 봅니다 → 카드 제목을 명사구로 두거나, 섹션이 누구 문서에나 들어갈 내용이면 지운다.
@@ -180,3 +200,7 @@ AI 티를 걷어내는 것과 글을 밋밋한 보고서체로 바꾸는 것은 
 **의미 없는 서두와 맺음말.** "중요한 점은 ~", "결론적으로", "도움이 되셨길 바랍니다", "궁금한 점이 있으면 말씀해 주세요" → 지운다.
 - 전: 결론적으로, 이번 프로젝트는 많은 것을 배울 수 있었던 소중한 경험이었습니다.
 - 후: (삭제)
+
+## After rewriting
+
+두 번째로 다시 고치지 말고, 결과를 원문과 한 번 맞대어 본다. 인용, 숫자, 문단의 결론, 확신의 정도가 같은지 보고, 고치다 잃은 작성자의 입장이나 말맛이 있으면 되돌린다. 고친 문장이 전체의 30%를 넘으면 답에 그 비율을 적는다. 50%를 넘으면 근거가 가장 약한 수정부터 되돌려 50% 아래로 맞추고 그렇게 했다고 적는다. 사용자가 크게 고쳐 달라고 했으면 이 한도는 쓰지 않는다.
