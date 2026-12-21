@@ -554,6 +554,13 @@ CONTRACTS = [
         ("gbase:design-taste", [skill("mockup"), "plugins/app/skills/design/SKILL.md", skill("work"),
                                 "plugins/base/skills/work/references/workers.md", "plugins/base/agents/worker.md"]),
     ]),
+    Contract("design-refs",
+             "design-taste sends a new screen or a full redesign to the reference step, which is how work reaches it; a mockup round skips it, workers get the report instead of repeating it, and gapp's kickoff suggests it", [
+        ('Skill(skill: "gbase:design-refs")', [skill("design-taste")]),
+        ("gbase:design-refs", ["plugins/base/skills/work/references/workers.md", "plugins/app/skills/kickoff/SKILL.md"]),
+        ("a `gbase:mockup` round", [skill("design-taste")]),
+        ("gbase:design-taste", [skill("design-refs")]),
+    ]),
     Contract("runner-flags", "runner.md documents the flags gbase-run parses", [
         ("--exclusive", [RUNNER_DOC, RUNNER]),
         ("--max-turns", [RUNNER_DOC, RUNNER]),

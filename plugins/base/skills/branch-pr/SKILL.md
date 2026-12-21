@@ -1,6 +1,6 @@
 ---
 name: branch-pr
-description: "Takes the current changes to an open PR: branch, logical commits by the repo's conventions, a PR body whose Review focus says what a person must judge, push. Use when asked to open a PR or to commit and push the work; also gbase:go's PR step."
+description: "Takes the current changes to an open PR: branch, logical commits by the repo's conventions, a PR body whose Review focus says what a person must judge, push. Use when asked to open a PR or to commit and push the work."
 allowed-tools: Bash Read Glob Grep AskUserQuestion Skill Agent
 ---
 

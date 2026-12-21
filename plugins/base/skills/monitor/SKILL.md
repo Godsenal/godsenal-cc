@@ -1,6 +1,6 @@
 ---
 name: monitor
-description: "Watches a PR until it merges or closes: fixes clear CI failures and requested review changes, resolves safe conflicts, replies on what it handles, asks about the rest; --merge merges once green, --until-settled stops when CI and review bots conclude. Use to babysit a PR to merge; also gbase:go's tail."
+description: "Watches a PR until it merges or closes: fixes clear CI failures and requested review changes, resolves safe conflicts, replies on what it handles, asks about the rest; --merge merges once green, --until-settled stops when CI and review bots conclude. Use to babysit a PR to merge."
 allowed-tools: Bash Read Edit Write Glob Grep AskUserQuestion Skill Agent Monitor
 ---
 
