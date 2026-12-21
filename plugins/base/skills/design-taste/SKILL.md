@@ -5,6 +5,8 @@ description: "Holds the user's own UI/UX taste: layout and defaults lead the act
 
 # design-taste
 
+**A new screen or flow, or a full redesign: call `Skill(skill: "gbase:design-refs")` first**, before choosing a layout, even with no browser in sight (it says what to do then). Skip it for an edit to an existing screen, a given design, a `gbase:mockup` round, or a task whose references or direction are already settled.
+
 The user's taste, from their own feedback (dates and words in [sources.md](references/sources.md)). Apply it while building, not as a pass afterwards. The app's `DESIGN.md`, tokens, and design system decide the look; these rules decide what the user will reject regardless of the look. A general taste skill (`design-taste-frontend`, `frontend-design`) can sit alongside for art direction; where it disagrees, these rules win.
 
 ## 출력 언어

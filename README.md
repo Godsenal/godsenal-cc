@@ -89,6 +89,13 @@ Core productivity tools for Claude Code — skill discovery, autonomous branch/P
 - Each rule cites the user's words in [`references/sources.md`](plugins/base/skills/design-taste/references/sources.md) with external references; new design feedback is reported as a `교훈: design-taste — …` line for a `work` run to ship. `mockup` and gapp's `design` load it first
 - Triggers from its description alone, with no hook. When many skills are installed, Claude Code lists rarely used skills by name only, so on an account where it has never run it can be skipped until it is invoked once (by name, `mockup`, or `design`); after that its description stays listed
 
+**design-refs** (skill, model-invocable) — Looks at how real apps and sites solved a screen before a new one is drawn or an old one fully redesigned. Read-only.
+
+- One question first, then 5–8 screens opened in the browser and read from screenshots: Mobbin's public pages for app screens, live sites first for landings, about two from another field
+- Reports the question, what was seen (name, link, one line each), two or three things to take and why, what not to take, what the product already does better, and what stayed closed
+- Never signs up, logs in, or pays, and never reports a screen it didn't see; with no browser it says so and lists nothing. Captures stay in a temporary folder, documents get links
+- `design-taste` calls it before a new screen or a full redesign, which is also how `work` reaches it; gapp's `kickoff` suggests it when picking reference apps
+
 **plan** (skill, model-invocable) — Turn an idea or a vague request into a plan a work run can build without guessing. Checks the premise (what exists, what if nothing is built, the smaller version), settles the decisions only you can make in rounds with a recommended answer each, looks facts up itself, and ends with PR-sized slices that each carry a check. Read-only: one plan file under `~/.gbase/plans/`, no code. Headless (`plan` slot) it applies its recommendations and reports them as `결정 필요:` lines. Interview modeled on Matt Pocock's `grilling`, decision classes on gstack's `autoplan`.
 
 **how** (skill, model-invocable) — Explain how a part of the codebase works, with real files and functions. Ported from pstack's `how`.
@@ -357,6 +364,7 @@ After installation, the following are available:
 /gbase:reproduce <bug|request> # Turn a bug or request into a check that fails now — command, failing output, expected (skill, model-invocable)
 /gbase:mockup <request>        # Clickable single-file HTML mockup + screenshots, outside the repo (skill, explicit only)
 /gbase:design-taste            # The user's UI/UX taste rules, auto-loaded on screen work, and loaded by `work` before a screen edit (skill, model-invocable)
+/gbase:design-refs <screen>    # Real apps and sites that solved this screen, seen in a browser, with links (skill, model-invocable)
 /gbase:plan <idea>             # Idea → decisions → PR-sized slices with checks; no code (skill, model-invocable)
 /gbase:how                     # How does X work — explained with real files (skill, model-invocable)
 /gbase:why                     # Why is X this way — cited from git, PRs, and connected sources (skill, model-invocable)

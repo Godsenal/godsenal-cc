@@ -177,6 +177,36 @@
         "앱 아이콘이랑 첫 화면 좀 예쁘게 해 줘"
       ]
     },
+    "design-refs": {
+      "min_rank1": 1,
+      "negative": [
+        "버튼 간격 8px 로 바꿔 줘",
+        "이 버튼 문구 '저장하기'로 고쳐 줘",
+        "이 피그마 그대로 화면 구현해 줘",
+        "화면은 그대로 두고 저장 실패하면 재시도하게 로직만 고쳐 줘",
+        "경쟁사 가격 정책 조사해 줘"
+      ],
+      "train": [
+        "Find onboarding references from real apps before we design ours",
+        "How do other apps show their paywall? Look at a few",
+        "다른 앱들은 온보딩 어떻게 하는지 찾아봐 줘",
+        "랜딩 새로 만들 건데 레퍼런스 좀 모아 줘",
+        "가입 화면 참고할 만한 앱 보여 줘",
+        "Research design inspiration for a new landing page hero",
+        "온보딩 새로 만들어줘",
+        "결제 화면 참고할 만한 거 찾아줘",
+        "이 화면 전면 개편하자, 레퍼런스 조사부터",
+        "Look at how good apps handle the permission prompt before we design our new screen",
+        "구독 화면 잘 만든 앱들 좀 보고 와 줘",
+        "랜딩 페이지 싹 갈아엎을 건데 다른 서비스들부터 살펴봐 줘"
+      ],
+      "test": [
+        "Show me how other products design their checkout screen",
+        "What do the best apps do for empty states? Take a look before I design mine",
+        "검색 결과 화면 새로 그리기 전에 남들은 어떻게 풀었는지 먼저 보자",
+        "가격표 페이지 디자인 영감 될 만한 사이트 좀 골라 줘"
+      ]
+    },
     "setup": {
       "negative": [
         "Generate a verify skill that drives the real app",
