@@ -7,8 +7,6 @@ description: "Rewrites prose to remove AI writing tells (filler, hedging, AI voc
 
 Ported from pstack's `unslop` (MIT), with Korean tells added. Rewrite the text so none of the patterns below remain; keep the meaning, the facts, and the intended tone. Return the rewritten text, not a list of what changed, unless asked.
 
-**Fix the wording, never the content.** Don't bring a fact, number, or claim in from elsewhere in the document, and don't delete, merge, or move a sentence that carries one, a card, or a section. A rule below that would need that becomes a `확인 필요:` line in your reply, never applied. Removing filler words and stock phrases that carry no fact is wording.
-
 ## 출력 언어
 
 사용자에게 보이는 텍스트(설명, 요약)는 **한국어**로 쓴다. 다듬는 대상 글은 원래 언어를 유지한다 — 영어 PR은 영어로, 한국어 문서는 한국어로. 코드·식별자·경로·명령어는 그대로 둔다. 사용자가 다른 언어로 요청하면 그 언어를 따른다.
@@ -16,9 +14,9 @@ Ported from pstack's `unslop` (MIT), with Korean tells added. Rewrite the text s
 ## Content
 
 - **Superficial -ing phrases** ("highlighting…", "ensuring…", "showcasing…"). Delete, or say what actually happens.
-- **Vague attributions** ("experts believe", "industry reports suggest"). Name the source if the text names it; otherwise drop the attribution words and flag it.
-- **Generic conclusions** ("the future looks bright"). Drop the stock phrase; keep any claim in it.
-- **Says how it feels, not what it does.** Use the mechanism or number the same sentence already gives. If the sentence could appear unchanged in another project's docs, flag it.
+- **Vague attributions** ("experts believe", "industry reports suggest"). Name the source or delete.
+- **Generic conclusions** ("the future looks bright"). State the plan or the fact.
+- **Says how it feels, not what it does.** Replace it with the mechanism or a number. If the sentence could appear unchanged in another project's docs, cut it.
 
 ## Language
 
@@ -42,6 +40,12 @@ Ported from pstack's `unslop` (MIT), with Korean tells added. Rewrite the text s
 
 ## Korean
 
-The same rules apply. **Before rewriting any Korean text, read [references/korean.md](references/korean.md) in full**: it holds the Korean forms with a before and after for each, including the tells a pass without it missed in a real Korean portfolio (formula slogans, forced groups of three, closing sections anyone could have written, long causal chains, monotone 합니다체, too-clean quotes and numbers, self-referential connectors, a sentence title on every small card), and the 번역투 (~에 대해, ~을 통해, ~되어지다, ~를 진행하다). It also says what to leave alone: a passage whose tell you can't name in one line, a weak pattern matched once, a slide's one claim headline, the author's own voice, and a statement's certainty, which is never hedged or hardened (a doubtful one gets `확인 필요:` instead); and it ends with one diff check against the original, not a second rewrite.
+The same rules apply; these are the forms they take in Korean, and [references/korean.md](references/korean.md) holds the rest. Read it in full before rewriting Korean text.
 
-What only the author knows (whether a quote is verbatim, whether a number really came out that neat) is never rewritten or invented: list it after the rewritten text as `확인 필요:` lines, in your reply and never inside a file you rewrite in place.
+**Korean text: fix the wording, never the content.** Don't bring a fact, number, or claim in from elsewhere in the document, don't delete, merge, or move a sentence, card, or section, and don't add or remove a hedge. Where a rule here says to cut, or to state the fact or number instead, put the suggestion in a `확인 필요:` line of your reply and leave the text.
+
+- **번역투**: "~에 대해", "~을 통해", "~에 있어서", "~되어지다"(이중 피동), "~하는 것이 가능하다" → 동사로 바로 쓴다("~할 수 있다", "~로", "~에서").
+- **의미 없는 서두와 맺음말**: "중요한 점은 ~", "~라고 할 수 있습니다", "결론적으로", "도움이 되셨길 바랍니다", "궁금한 점이 있으면 말씀해주세요" → 지운다.
+- **명사 나열·한자어 압축**: "검증 수행 후 결과 확인 필요" → "검증을 돌리고 결과를 확인해야 한다". 화살표·기호로 문장을 대신하지 않는다.
+- **과한 존댓말 겹침**("~해주시면 감사하겠습니다", "~하실 수 있으십니다") → 한 단계로. 문서는 한 가지 문체(합니다체 또는 한다체)로 통일한다.
+- **영어 단어를 섞은 추상어**("임팩트 있는 솔루션을 레버리지") → 구체적인 한국어 또는 실제 이름.
