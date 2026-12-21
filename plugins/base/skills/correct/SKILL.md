@@ -1,6 +1,6 @@
 ---
 name: correct
-description: "Makes a mistake agents keep repeating in this repo impossible (structure, types, a lint or CI check, a test) before any REVIEW.md text, each proven on a real past mistake; --session runs a retrospective. Use when the same correction keeps coming back or after a hard session ('retro', '회고')."
+description: "Makes a mistake agents keep repeating in this repo impossible (structure, types, a lint or CI check, a test) before any REVIEW.md text; --session runs a retrospective. Use when the same correction keeps coming back or after a hard session ('retro', '회고')."
 allowed-tools: Bash Read Write Edit Glob Grep AskUserQuestion Agent
 ---
 

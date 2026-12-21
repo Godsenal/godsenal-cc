@@ -1,13 +1,15 @@
 ---
 name: design-taste
-description: "Holds the user's own UI/UX taste: layout and defaults lead the action instead of an explaining caption, interactive onboarding, no unrequested feature, empty and loading states that earn every element, platform details (safe area, keyboard, small screens) as part of done. Use when building, changing, or reviewing any app or web screen, component, onboarding, on-screen copy, icon, or App Store screenshot, and on design feedback ('화면 디자인 손봐 줘', 'UI 다듬어 줘'). Not when handed a design to match (a Figma file, a picked mockup)."
+description: "Holds the user's own UI/UX taste: layout and defaults lead the action instead of a caption, interactive onboarding, no unrequested feature, empty and loading states that earn every element, platform details (safe area, keyboard). Use when building, changing, or reviewing any app or web screen, component, onboarding, on-screen copy, icon, or App Store screenshot, and on design feedback ('화면 디자인 손봐 줘', 'UI 다듬어 줘'). Not when handed a design to match (Figma, a picked mockup)."
 ---
 
 # design-taste
 
-**A new screen or flow, or a full redesign: call `Skill(skill: "gbase:design-refs")` first**, before choosing a layout, even with no browser in sight (it says what to do then). Skip it for an edit to an existing screen, a given design, a `gbase:mockup` round, or a task whose references or direction are already settled.
+**A new screen or flow, a landing page, or a full redesign: call `Skill(skill: "gbase:design")` first**, before choosing a layout. It runs the steps around these rules: real references, the look, and a check of the rendered screen. Skip it when `gbase:design` is what brought you here, and for an edit to an existing screen, a given design, a task whose brief or session already settles the references and the look, a `gbase:mockup` round, or the `/gapp:design` stage.
 
-The user's taste, from their own feedback (dates and words in [sources.md](references/sources.md)). Apply it while building, not as a pass afterwards. The app's `DESIGN.md`, tokens, and design system decide the look; these rules decide what the user will reject regardless of the look. A general taste skill (`design-taste-frontend`, `frontend-design`) can sit alongside for art direction; where it disagrees, these rules win.
+The user's taste, from their own feedback (dates and words in [sources.md](references/sources.md)). Apply it while building, not as a pass afterwards. The app's `DESIGN.md`, tokens, and design system decide the look; these rules decide what the user will reject regardless of the look.
+
+**These rules outrank every outside design skill** (`impeccable`, `design-taste-frontend`, `frontend-design`, `emil-design-eng`, and any like them), whichever loaded first. Where one asks for what a rule here rejects (an extra section, an explaining line, a quota of moving elements), leave it out; the rest of its advice is optional.
 
 ## 출력 언어
 
