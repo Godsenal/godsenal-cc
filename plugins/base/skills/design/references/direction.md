@@ -24,7 +24,7 @@ Then place it by what the visitor came to do:
 
 Contrast is part of choosing a color: 4.5:1 for text, 3:1 for large text, icons, and control edges, in both themes.
 
-Before writing it down, ask what a generated screen for this category would look like. If yours is that screen, change the idea, not the accent color.
+Before writing it down, ask what a generated screen for this category would look like. If yours is that screen, change the idea, not the accent color. In an app this is about the look: an unfamiliar structure for a familiar task is not a better idea.
 
 ## Write it down
 

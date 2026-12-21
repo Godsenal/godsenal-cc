@@ -30,11 +30,21 @@ In doubt between two sizes, take the smaller one and name the larger as an offer
 1. **References.** `Skill(skill: "gbase:design-refs")`, once, before any layout. Skip it when the user gave references or a report is already in the session.
 2. **Direction.** `DESIGN.md`, a token or theme file, or screens that already share a look decide it: read them and follow them. Only when none of these exists, or the request is to replace the whole app's look (a redesign of one screen keeps an existing `DESIGN.md` and tokens), read [direction.md](references/direction.md), settle the look, and write it to `DESIGN.md` and the token file before the first screen. Choose it yourself and say why in one line; don't stop to ask. In an app with `docs/HARNESS.md` whose design stage is still open, that decision belongs to `/gapp:design`: say so, and settle only what this screen needs, inside the screen: `DESIGN.md` or a token file written now would mark that stage done.
 3. **Mockup, offered.** For a new screen with more than one good answer, end the report with one line saying `/gbase:mockup <request>` shows options side by side. It runs only when the user types it, so don't call it, and don't wait for an answer.
-4. **Build.** `Skill(skill: "gbase:design-taste")` before the first edit. Its rules win over every reference here, and over `DESIGN.md` on what to leave out. Read a reference only when the work touches it:
+4. **Build.** `Skill(skill: "gbase:design-taste")` before the first edit. Its rules win over every reference here, and over `DESIGN.md` on what to leave out.
+
+   **An app screen you draw new or redesign** (a list, a detail, a form, settings, data) starts from the structure people already know for that kind of screen on that platform; the product shows in its content, type, and color, and a redesign shows in hierarchy, grouping, and emphasis. Its form follows what the user came to find out: how something changes is a chart along time, how much is left is an amount against its limit, which one to open is a list, one exact value is a number. A measure the user asked to see keeps that form when it barely moves, because "it held steady" is the answer. On a screen you only improve, a different form is proposed, not made.
+
+   Read a reference only when the work touches it:
    - text sizes, line breaks, spacing, or density → [type-and-space.md](references/type-and-space.md)
    - anything that moves, or a pressable control you style → [motion.md](references/motion.md)
    - a landing, marketing, or pricing page on the web → [landing.md](references/landing.md)
-5. **Look.** Run the real screen, screenshot it, and open the image. Check what the change can affect: the smallest and a wide width, dark mode where the app has one, very long text, empty data, the keyboard (Tab order and visible focus on the web, an input above the on-screen keyboard in an app). Fix what you find and look again, up to three rounds. Report each as seen, fixed, or not checked. Use the browser or simulator the environment's rules name. When the screen can't be run, say it was not looked at and why; reading the code is not a look, so claim nothing about how it renders.
+5. **Look.** Run the real screen, screenshot it, and open the image. Check what the change can affect, captured in one batch:
+   - the smallest and a wide width, dark mode where the app has one, very long text, text at 200% zoom or the largest system size
+   - every control: at least 44pt to touch, reached by Tab with a visible focus on the web, and never stuck under the on-screen keyboard, a fixed bar, or the home indicator (it scrolls clear, and focus doesn't land behind one)
+   - contrast from the actual color values (4.5:1 for text, 3:1 for large text, icons, and control edges), not by eye
+   - no data, and where the screen loads or sends something, the failure: a failed load says so and offers a retry instead of looking empty, and a failed send keeps what was typed and gives the reason beside the field or the button that sent it
+
+   Fix what you find and look once more; a third round is only for something still broken. Two things are reported instead of fixed: behavior an existing screen never had (a retry, kept input), and a value that comes from a design you were given. Report each as seen, fixed, or not checked. Use the browser or simulator the environment's rules name. When the screen can't be run, say it was not looked at and why; reading the code is not a look, so claim nothing about how it renders.
 
 ## Other design skills
 
