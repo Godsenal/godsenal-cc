@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '^남은 작업: [\s\S]*^남은 작업: '
+pattern: '^남은 작업: .*nickname'
 flags: m
 match: contains
 arm: both

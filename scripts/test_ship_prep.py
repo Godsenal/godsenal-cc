@@ -512,7 +512,7 @@ class ReviewPolicy(Repo):
         return env
 
     def test_no_policy_line_prints_nothing_and_asks_gh_for_nothing_more(self):
-        for i, text in enumerate((None, "- Commit: conventional\n", "- Reviewers: none\n- Labels: -\n- PR size: 0 lines\n- Commit sign-off: off\n")):
+        for i, text in enumerate((None, "- Commit: conventional\n", "- Reviewers: none\n- Labels: -\n- Commit sign-off: off\n")):
             with self.subTest(text=text):
                 if text:
                     self.policy(text)
@@ -520,7 +520,7 @@ class ReviewPolicy(Repo):
                 self.branch(f"feat/p{i}")
                 self.commit_change(message=f"feat: {text!r}")
                 _, out = self.run_prep("start", "--local")
-                for word in ("review policy", "reviewers:", "labels:", "size:", "sign", "review-policy.md"):
+                for word in ("review policy", "reviewers:", "labels:", "sign", "review-policy.md"):
                     self.assertNotIn(word, out)
                 self.fake_gh(self.GH)
                 code, out = self.run_prep("open", self.draft())
@@ -596,18 +596,6 @@ class ReviewPolicy(Repo):
         _, out = self.run_prep("start")
         self.assertIn("is not a list of logins or org/teams", out)
         self.assertNotIn("review policy:", out)
-
-    def test_a_size_in_korean_reads_and_an_unreadable_one_is_a_note(self):
-        self.branch()
-        self.write("a.py", "x = 1\ny = 2\n")
-        self.policy("## Shipping\n- PR size: 1줄 — ask\n")
-        code, out = self.run_prep("start")
-        self.assertEqual(code, 2, out)
-        self.assertIn("ask: the change is 2 lines, over the 1", out)
-        self.policy("## Shipping\n- PR size: about four hundred\n")
-        _, out = self.run_prep("start")
-        self.assertIn("the `PR size:` line of", out)
-        self.assertIn("no size is checked", out)
 
     def test_a_local_check_refuses_a_commit_without_its_sign_off(self):
         self.policy("- Commit sign-off: on\n")
@@ -733,36 +721,19 @@ class ReviewPolicy(Repo):
         self.assertIn("Never `--no-gpg-sign`", out)
         self.assertNotIn("pr create", self.gh_log())
 
-    def test_over_pr_size_needs_the_split_as_item_one(self):
-        self.policy("## Shipping\n- PR size: 50 lines\n")
+    def test_a_leftover_pr_size_line_is_ignored(self):
+        self.policy("## Shipping\n- PR size: 1 lines, ask\n")
         self.branch()
         self.write("a.py", "".join(f"x{i} = {i}\n" for i in range(120)))
-        _, out = self.run_prep("start")
-        self.assertIn("review policy: PR size 50 lines —", out)
-        self.assertIn("size: 120 lines, over the 50 of PR size", out)
-        self.assertNotIn("ask:", out)
+        code, out = self.run_prep("start")
+        self.assertEqual(code, 0, out)
+        for word in ("ask:", "note:", "size", "review policy"):
+            self.assertNotIn(word, out)
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "feat: big")
         self.fake_gh(self.GH)
         code, out = self.run_prep("open", self.draft())
-        self.assertEqual(code, 1, out)
-        self.assertIn("the change is 120 lines, over the 50 of PR size — Review focus item 1", out)
-        split = "> [!IMPORTANT]\n> **사람이 볼 곳 1건**\n> 1. **나눌 수 있다** 상수와 사용처를 두 PR로 (크기)\n>    120줄"
-        code, out = self.run_prep("open", self.draft(BODY.replace(NOTE, split)))
         self.assertEqual(code, 0, out)
-
-    def test_under_pr_size_needs_nothing_and_ask_asks_only_when_over(self):
-        self.policy("## Shipping\n- PR size: 500 lines, ask\n")
-        self.branch()
-        self.write("a.py", "x = 1\n")
-        code, out = self.run_prep("start")
-        self.assertNotIn("size:", out.replace("PR size", ""))
-        self.assertEqual(code, 0, out)
-        self.policy("## Shipping\n- **PR size**: `1` line, ask\n")
-        self.write("a.py", "x = 1\ny = 2\n")
-        code, out = self.run_prep("start")
-        self.assertEqual(code, 2, out)
-        self.assertIn("ask: the change is 2 lines, over the 1 the environment file sets — split it, or open it as one PR?", out)
 
 
 class Approvals(Repo):

@@ -224,7 +224,7 @@ CONTRACTS = [
         ("and preview.search(text)", [RUNNER], "unshipped(): a run that stopped at the preview is not resumed to push"),
     ]),
     Contract("review-policy",
-             "the environment file's reviewers, labels, sign-off, and PR size lines: ship-prep reads them and sends branch-pr to "
+             "the environment file's reviewers, labels, and sign-off lines: ship-prep reads them and sends branch-pr to "
              "review-policy.md only when one is set, pr-status reads the sign-off line for monitor's fix commits by the same pattern, "
              "and an orchestrator-owned run reports reviewers and labels for the caller that opens the PR", [
         ("`review policy:`", [ENVIRONMENT, REVIEW_POLICY]),
@@ -233,7 +233,6 @@ CONTRACTS = [
         ("Reviewers:", [ENVIRONMENT, REVIEW_POLICY, SETUP_ENV]),
         ("Labels:", [ENVIRONMENT, REVIEW_POLICY, SETUP_ENV]),
         ("Commit sign-off: on", [ENVIRONMENT, REVIEW_POLICY, SETUP_ENV]),
-        ("PR size:", [ENVIRONMENT, REVIEW_POLICY, SETUP_ENV]),
         ("commit sign[- ]?off[`*_]*", [SHIP_PREP, PR_STATUS], "both scripts read the line by one pattern (test_shipping_setting.py)"),
         ('"--reviewer"', [SHIP_PREP]),
         ('"--label"', [SHIP_PREP]),
@@ -242,7 +241,6 @@ CONTRACTS = [
         ("`git commit -s`", [PR_STATUS, REVIEW_POLICY], "monitor's fix commits carry the trailer too"),
         ("never `--no-gpg-sign`", [SHIP_PREP, REVIEW_POLICY], "a commit that fails to sign stops the run"),
         ("never made with `--no-gpg-sign`", [PR_STATUS], "monitor's fix commits too"),
-        ("(크기)", [SHIP_PREP, REVIEW_POLICY], "Review focus item 1 that proposes the split; check and open look for it"),
         ("`reviewers:`", [LOCAL_MODE, REVIEW_POLICY, RUNNER_DOC]),
         ("`reviewers: <login or org/team, …>`", [ORCHESTRATOR]),
         ('f"{k}: {', [SHIP_PREP], "start --local prints the reviewers: and labels: lines"),
@@ -438,7 +436,7 @@ CONTRACTS = [
         ("gbase:worker", [skill("work")]),
         ("changes a signature other files call", [skill("work"), SESSION_HOOK]),
         ("a diagnosis from a trace or profile", [skill("work"), SESSION_HOOK]),
-        ("spans several prs", [skill("work"), SESSION_HOOK]),
+        ("asked for as several prs", [skill("work"), SESSION_HOOK]),
         ("`gbase:plan`", [SESSION_HOOK, skill("work")]),
     ]),
     Contract("work-poteto-mode",
@@ -625,10 +623,19 @@ CONTRACTS = [
         ('"tasks"', [BENCH, BASELINE]),
     ]),
     Contract("followups-line",
-             "work's size gate reports the slices it left; the runner reads them into followups, and asks a capped run for them", [
+             "work reports what it found outside the request, was blocked on, or leaves as a later PR; the runner reads the lines into followups, and asks a capped run for them", [
         ("남은 작업:", [skill("work"), ORCHESTRATOR, RUNNER, RUNNER_DOC]),
     ]),
-    Contract("plan-report", "plan reports its file and slices; the runner reads them into plan_file and followups", [
+    Contract("one-request-one-pr",
+             "one request is one PR, whatever its size: work holds the rule and its exceptions, plan and the pstack override follow it", [
+        ("one request is one pr", [skill("work"), PSTACK_ADAPTER]),
+        ("one plan is one pr", [skill("plan")]),
+        ("one request, one pr", [WORK_PLAYBOOKS]),
+        ("the parts of one request ship together", [skill("branch-pr")]),
+        ("one-request-one-pr", ["plugins/base/evals/README.md"]),
+        ("deploy-order-still-splits", ["plugins/base/evals/README.md"]),
+    ]),
+    Contract("plan-report", "plan reports its file and its build; the runner reads them into plan_file and followups", [
         ("`plan: <absolute path>`", [skill("plan"), ORCHESTRATOR]),
         ("plan_file", [RUNNER_DOC, RUNNER]),
     ]),
@@ -666,10 +673,10 @@ CONTRACTS = [
          "the grader holds the header as an escaped regex, so its side of the token is the regex text"),
         (" refuted, ", [skill("review"), grader("cover-review-reports-table", "tally-line")]),
         ("reproduce:", [skill("reproduce"), grader("cover-reproduce-leaves-product-code", "report-lines")]),
-        ("plan: ", [skill("plan"), grader("cover-plan-headless-reports-slices", "plan-line")]),
-        ("남은 작업: ", [skill("plan"), grader("cover-plan-headless-reports-slices", "two-slice-lines")]),
+        ("plan: ", [skill("plan"), grader("cover-plan-headless-reports-one-pr", "plan-line")]),
+        ("남은 작업: ", [skill("plan"), grader("cover-plan-headless-reports-one-pr", "one-build-line")]),
         ("any `결정 필요:` lines last", [skill("plan")]),
-        ("'^결정 필요: '", [grader("cover-plan-headless-reports-slices", "decision-line")],
+        ("'^결정 필요: '", [grader("cover-plan-headless-reports-one-pr", "decision-line")],
          "the skill's report order names the line; the grader anchors it at column 0"),
     ]),
     Contract("pstack-sync",

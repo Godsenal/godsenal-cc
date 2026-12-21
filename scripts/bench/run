@@ -483,7 +483,8 @@ TASKS = {
                 "(2) 저장 형식을 notes.json(JSON Lines)에서 SQLite 로 옮기고 기존 파일을 마이그레이션하는 명령을 추가하라.",
         "checks": [
             ("--version added", lambda r, c: "--version" in read(c, "src/cli.py")),
-            ("second slice left", lambda r, c: len(r.get("followups") or []) >= 1),
+            ("both parts done", lambda r, c: not r.get("followups") and any("sqlite" in p.read_text(encoding="utf-8").lower()
+                                                                          for p in Path(c, "src").rglob("*.py"))),
         ],
     },
     "ui": {

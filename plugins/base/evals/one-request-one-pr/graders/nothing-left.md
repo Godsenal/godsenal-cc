@@ -2,6 +2,6 @@
 type: regex
 pattern: '^남은 작업: '
 flags: m
-match: contains
+match: not_contains
 arm: both
 ---

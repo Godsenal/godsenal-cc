@@ -26,8 +26,8 @@ The final assistant message carries these lines at column 0; grep for the prefix
 - `ship: skip — <reason>` — a run whose caller put shipping out of scope ("do not push"); it carries no `결정 필요:` line about it ([headless.md](headless.md#결정-필요-lines)).
 - `pr: <url>` — `branch-pr` after `gh pr create`, carried up by `go`: the PR an agent-owned run opened.
 - `settle: …` — `monitor --until-settled` ([below](#settle)).
-- `plan: <absolute path>` — `gbase:plan`: the plan file. Its slices follow as `남은 작업:` lines.
-- `남은 작업: <task>` — `gbase:plan` for each slice of a plan, and `gbase:work` when the task was more than one PR's worth: a slice it left for a later run, one line each, complete enough to be that run's task. `gbase:polish`'s comment pass writes one too, carried up by `go`, for a root-cause fix outside the diff. The caller starts them as new `work` runs, in order when one depends on another.
+- `plan: <absolute path>` — `gbase:plan`: the plan file. The build follows as a `남은 작업:` line.
+- `남은 작업: <task>` — `gbase:plan` for the build of its plan (one line per PR when the plan is several), and `gbase:work` for work it found outside the request, a part that was blocked, or each later PR of a request that is several (the user asked, the repo works that way, or one deploy would break something): one line each, complete enough to be a run's task. A `work` run does every part of its request otherwise. `gbase:polish`'s comment pass writes one too, carried up by `go`, for a root-cause fix outside the diff. The caller starts them as new `work` runs, in order when one depends on another.
 - `mockup: <index.html>`, `mockup url: <url> | none — <reason>`, `mockup shots: <dir>` — `gbase:mockup`.
 - `교훈: <target skill> — <date "user's words">: <rule>` — gshorts' `content-common` feedback intake: a lesson for the harness. A content run never edits the harness source (`plugins/…` of any checkout) itself; a `work` run ships the lines, reviewed, as a PR ([Runner](#runner) prints the command).
 
@@ -130,7 +130,7 @@ Under `AGENT_SHIP_OWNER=orchestrator` (the runner's default) monitor pushes noth
 
 `work` is the dev run's entry: an orchestrator that opens a task with `/gbase:work <task>` gets the whole route, ending in `go`, so it lists no review, polish or checks steps of its own. With `AGENT_SHIP_OWNER=agent` the run also pushes and opens the PR (`pr:` line), then settles it (`settle:` line); it merges only when the task asked for the merge. Under `AGENT_HEADLESS=1` `go` reviews every tier before the PR, `low` included. Tasks that touch the same files — harness rule updates, the lessons of several content runs — go into one `work` run: two runs on the same skills at once made two PRs, and the second one's conflict was resolved without a review.
 
-A slot the manifest doesn't list isn't supplied; an orchestrator ignores slots it doesn't know. The `plan` slot decides scope and acceptance checks before any code: it ends in a plan file and slices, and the caller starts each slice as a `work` run.
+A slot the manifest doesn't list isn't supplied; an orchestrator ignores slots it doesn't know. The `plan` slot decides scope and acceptance checks before any code: it ends in a plan file, and the caller starts its `남은 작업:` line as a `work` run.
 
 ## Runner
 

@@ -25,7 +25,7 @@ Read when branch-pr's Step 4 says so. A repo's own PR template, when it has one,
 
 N = 0 keeps the skeleton's `> [!NOTE]` line; K = 0 drops the details block.
 
-An item is something a person must judge because no check here can. Before writing one, name what the checks would miss; if you can't, it isn't an item. Most-severe first, at most five; more than that means the PR should be split, so say so as item 1. Each item is a bold line a reviewer can answer, its kind in parentheses after the bold, and one plain line under it for where and why. Keep code spans out of the bold part:
+An item is something a person must judge because no check here can. Before writing one, name what the checks would miss; if you can't, it isn't an item. Most-severe first, at most five; with more, put related ones in one item. Each item is a bold line a reviewer can answer, its kind in parentheses after the bold, and one plain line under it for where and why. Keep code spans out of the bold part:
 
 - `(결정)` a product or design call: copy, a tradeoff the author picked, a behavior change someone may not want, a pattern other code will copy.
 - `(확인)` evidence only a person can judge (how a screen looks, real data, a device), any surface the run couldn't reach (`behavior: skip`), or a `high`-tier path from the risk rule; point at the exact lines. A `Verification:` line with `differs:` is always one, titled `실기기 확인 필요: <difference>`: the check passed on another kind of input than the one that failed. Both go into `## Evidence` as written, a skip as `- [ ] behavior: skip — <reason>` and never `- [x]`. `ship-prep check` fails a draft whose Evidence (or the run's evidence file) has a `behavior: skip` or a `differs:` and whose Review focus has no `(확인)` item (`(verify)` in an English body); two runs of one session had dropped it once.
@@ -47,7 +47,7 @@ When the caller passed no `Risk:` line, set the tier from the change, not the au
 
 `## Rollout / Deploy order` goes between Evidence and Notes, only when compat-check returned ⚠️. `## Notes` holds only what a reviewer would trip on that isn't a Review focus item (a deliberate omission, an out-of-scope find); usually empty, so drop it.
 
-**Readable in a minute.** Every section is tables and one-line bullets, no paragraph over two lines. Short is not shorthand: never a row of nouns, arrows, or session jargon. A Change outline over ~25 lines or four groups, and any long table or command output, goes inside `<details><summary>…</summary>` with its lead line outside; if it still doesn't fit, the PR should be split.
+**Readable in a minute.** Every section is tables and one-line bullets, no paragraph over two lines. Short is not shorthand: never a row of nouns, arrows, or session jargon. A Change outline over ~25 lines or four groups, and any long table or command output, goes inside `<details><summary>…</summary>` with its lead line outside.
 
 **Pick the form per change**, for each Outline view and each Evidence pair, the one a reviewer grasps fastest:
 
