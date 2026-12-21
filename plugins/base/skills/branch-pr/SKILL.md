@@ -28,7 +28,7 @@ The mechanical parts are one script, `ship-prep` (`scripts/ship-prep` in this sk
 
 It unwraps unpushed `gbase:pause` commits (`wip:` subject and an `Intent:` body, via `git reset --soft`; their notes feed the PR's Why) and backs the tree up under `refs/gbase/backup/`. Exit 3: nothing to ship; say so and stop.
 
-- **`ask:` lines** are questions (a secret in the diff is never committed). Three more are yours to notice: a secret-looking value the script didn't flag, WIP clearly unrelated to the change, and changes that are clearly separate features. Under `AGENT_HEADLESS=1` (check `printenv AGENT_HEADLESS` before asking) nothing is asked: follow [headless.md](../../references/headless.md). A secret is left out and recorded (then `open --partial`).
+- **`ask:` lines** are questions (a secret in the diff is never committed). Two more are yours to notice: a secret-looking value the script didn't flag, and WIP that isn't part of what was asked (the parts of one request ship together). Under `AGENT_HEADLESS=1` (check `printenv AGENT_HEADLESS` before asking) nothing is asked: follow [headless.md](../../references/headless.md). A secret is left out and recorded (then `open --partial`).
 - **Read every file on the `conventions` line** before naming anything (they also set the ticket reference, labels, and draft state), in the order [conventions.md](../../references/conventions.md) gives.
 
 **2. Branch and commits.** Follow the `branch plan:` line (a new branch only when it says so). Group the files into logical commits, each with the repo's commit format and the attribution trailer the session specifies.

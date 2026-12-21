@@ -66,12 +66,8 @@ PREVIEW_DOC = Path(__file__).resolve().parents[1] / "references" / "preview.md"
 PREVIEW_SETTING = r"^[\s>*_-]*`?before the PR[`*_]*\s*[:：][\s`*_]*preview\b"
 POLICY_DOC = Path(__file__).resolve().parents[1] / "references" / "review-policy.md"
 SIGNOFF_SETTING = r"^[\s>*_-]*`?commit sign[- ]?off[`*_]*\s*[:：][\s`*_]*on\b"
-SIZE_SETTING = (r"^[\s>*_-]*`?PR size[`*_]*\s*[:：][\s`*_]*(\d[\d,]*)[`*_]*(?:\s*(?:lines?|줄))?[`*_]*"
-                r"[ \t]*(?:(?:[,;]|\s[—–-])[ \t]*(ask)\b[^\n]*|\([^\n]*\)|\.)?[ \t\r]*$")
-SIZE_LINE = r"^[\s>*_-]*`?PR size[`*_]*\s*[:：]"  # a line that names a size: one SIZE_SETTING can't read gets a note
 LIST_SETTING = r"^[\s>*_-]*`?{key}[`*_]*\s*[:：][ \t`*_]*(\S.*)$"
 REVIEWER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(/[A-Za-z0-9][A-Za-z0-9_.-]*)?"  # a GitHub login, or org/team
-SIZE_ITEM = r"^> 1\. .*\((크기|size)\)"  # Review focus item 1 that proposes the split, when the change is over PR size
 
 
 class Stop(Exception):
@@ -270,7 +266,7 @@ def listed(text, key):
 
 def review_policy():
     """What the environment file asks of every PR here (review-policy.md): {} when it is unset, unreadable, or holds none of it.
-    Keys: reviewers, labels (lists), bad (items that are not a login or org/team), signoff (bool), size (int), size_ask (bool)."""
+    Keys: reviewers, labels (lists), bad (items that are not a login or org/team), signoff (bool)."""
     conv, text = environment_text()
     if not text:
         return {}
@@ -293,12 +289,6 @@ def review_policy():
         policy["labels"] = labels
     if re.search(SIGNOFF_SETTING, text, re.I | re.M):
         policy["signoff"] = True
-    size = re.search(SIZE_SETTING, text, re.I | re.M)
-    limit = int(size.group(1).replace(",", "")) if size else 0
-    if limit:
-        policy["size"], policy["size_ask"] = limit, bool(size.group(2))
-    elif not size and re.search(SIZE_LINE, text, re.I | re.M):
-        policy["size_bad"] = True
     return {"file": conv, **policy} if policy else {}
 
 
@@ -306,8 +296,6 @@ def policy_line(policy):
     parts = [f"{k} {', '.join(policy[k])}" for k in ("reviewers", "labels") if policy.get(k)]
     if policy.get("signoff"):
         parts.append("sign-off on")
-    if policy.get("size"):
-        parts.append(f"PR size {policy['size']} lines" + (", ask" if policy["size_ask"] else ""))
     return f"review policy: {' · '.join(parts)} — from {policy['file']}; read {POLICY_DOC} before the first commit" if parts else None
 
 
@@ -350,21 +338,6 @@ def approvals_line(base, entries):
 
 def gpgsign():
     return git("config", "--type=bool", "--get", "commit.gpgsign", check=False) == "true"
-
-
-def diff_size(base, entries=()):
-    """Lines added plus removed between the base and the tree (untracked files counted whole); binary files count 0."""
-    total = 0
-    for row in git("diff", "--numstat", base).splitlines():
-        added, removed = row.split("\t")[:2]
-        total += int(added) + int(removed) if added.isdigit() and removed.isdigit() else 0
-    for code, path in entries:
-        if code == "??":
-            try:
-                total += len(Path(path).read_text(encoding="utf-8").splitlines())
-            except (OSError, UnicodeDecodeError):
-                pass
-    return total
 
 
 def unpushed(base, *flags):
@@ -566,9 +539,6 @@ def cmd_start(args):
     policy = review_policy()
     if line := policy_line(policy):
         out.append(line)
-    if policy.get("size_bad"):
-        out.append(f"note: the `PR size:` line of {conv} holds no number of lines this reads (`PR size: 400 lines`) — no size is checked; "
-                   "say so in the report")
     if policy.get("bad_labels"):
         out.append(f"note: the `Labels:` line of {conv} reads as a sentence ({policy['bad_labels'][0]}), not label names — no label is added; "
                    "say so in the report")
@@ -577,12 +547,6 @@ def cmd_start(args):
                    "no reviewer is requested; say so in the report")
     if local:  # the caller opens the PR, so it is the one that asks for these: they go in the report as they are
         out += [f"{k}: {', '.join(policy[k])}" for k in ("reviewers", "labels") if policy.get(k)]
-    if policy.get("size") and base:
-        size = diff_size(git("merge-base", base, "HEAD", check=False) or base, entries)  # base's own later commits aren't this change
-        if size > policy["size"]:
-            out.append(f"size: {size} lines, over the {policy['size']} of PR size — the draft's Review focus item 1 proposes the split (review-policy.md)")
-            if policy["size_ask"]:
-                ask.append(f"ask: the change is {size} lines, over the {policy['size']} the environment file sets — split it, or open it as one PR?")
     if line := approvals_line(base, entries):
         out.append(line)
     if gpgsign():
@@ -644,9 +608,8 @@ def unverified_lines(body):
     return found
 
 
-def draft_problems(lines, local=False, size=None):
-    """Mechanical rules of branch-pr's body; `size` is (lines changed, the PR size limit) when the review policy sets one.
-    Returns (errors, warnings)."""
+def draft_problems(lines, local=False):
+    """Mechanical rules of branch-pr's body. Returns (errors, warnings)."""
     errors, warnings = [], []
     if not lines or not lines[0].strip():
         errors.append("line 1 must be the PR title")
@@ -666,10 +629,7 @@ def draft_problems(lines, local=False, size=None):
             errors.append("Review focus needs its `> [!IMPORTANT]` box, or `> [!NOTE]` when nothing needs a person")
         items = re.findall(r"^> \d+\. ", focus.group(1), re.M)
         if len(items) > MAX_FOCUS_ITEMS:
-            errors.append(f"{len(items)} Review focus items (at most {MAX_FOCUS_ITEMS}) — the PR should be split; say so as item 1")
-    if size and size[0] > size[1] and not (focus and re.search(SIZE_ITEM, focus.group(1), re.M)):
-        errors.append(f"the change is {size[0]} lines, over the {size[1]} of PR size — Review focus item 1 proposes how to split it "
-                      "and ends with `(크기)` (review-policy.md)")
+            errors.append(f"{len(items)} Review focus items (at most {MAX_FOCUS_ITEMS}) — put related ones in one item")
     unverified = unverified_lines(body)
     if unverified and not (focus and re.search(CONFIRM_ITEM, focus.group(1), re.M)):
         errors.append(f"{len(unverified)} unverified line(s) (`behavior: skip`, `differs:`) but Review focus has no `(확인)` item — "
@@ -688,17 +648,13 @@ def draft_problems(lines, local=False, size=None):
     return errors, warnings
 
 
-def size_limit(policy, base):
-    return (diff_size(f"{base}...HEAD"), policy["size"]) if policy.get("size") and base else None
-
-
 def cmd_check(args):
     local = "--local" in args
     paths = [a for a in args if not a.startswith("--")]
     if len(paths) != 1:
         raise Stop(1, "usage: ship-prep check <draft> [--local]")
     policy, base = review_policy(), default_base()[1]
-    errors, warnings = draft_problems(read_draft(paths[0]), local, size_limit(policy, base))
+    errors, warnings = draft_problems(read_draft(paths[0]), local)
     errors += commit_problems(policy, base)  # the one check a local run makes: its caller pushes what this passes
     out = [f"warn: {w}" for w in warnings] + [f"error: {e}" for e in errors]
     print("\n".join(out + (["next: fix the draft and run check again"] if errors else ["draft: ok"])))
@@ -727,7 +683,7 @@ def cmd_preview(args):
     lines = read_draft(paths[0])
     policy = review_policy()
     default, base = default_base()
-    errors = draft_problems(lines, local=True, size=size_limit(policy, base))[0] + commit_problems(policy, base)
+    errors = draft_problems(lines, local=True)[0] + commit_problems(policy, base)
     if errors:
         raise Stop(1, [f"error: {e}" for e in errors] + ["next: fix the draft and run preview again"])
     entries = status_paths()
@@ -789,7 +745,7 @@ def cmd_open(args):
     lines = read_draft(paths[0])
     policy = review_policy()
     default, base = default_base()
-    errors = draft_problems(lines, size=size_limit(policy, base))[0] + commit_problems(policy, base)
+    errors = draft_problems(lines)[0] + commit_problems(policy, base)
     if errors:
         raise Stop(1, [f"error: {e}" for e in errors] + ["next: fix what it says and run open again; nothing was pushed"])
     entries = status_paths()

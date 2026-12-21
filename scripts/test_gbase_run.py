@@ -127,7 +127,7 @@ FAKE_CLAUDE = textwrap.dedent('''\
         "agent": "PR을 열었습니다\\npr: <https://github.com/o/r/pull/9>.\\nsettle: 수렴 @abc1234\\n"
                  if os.environ["AGENT_SHIP_OWNER"] == "agent" else "no ship owner\\n",
         # go → monitor ran long and the last message kept only the settle line
-        "plan": "계획을 썼습니다\\nplan: /p/app-onboarding.md\\n남은 작업: 1. 스키마와 첫 화면\\n남은 작업: 2. 알림 설정\\n결정 필요: 알림 기본값 → 켬 (추천: 켬; 다른 선택지: 끔)\\n",
+        "plan": "계획을 썼습니다\\nplan: /p/app-onboarding.md\\n남은 작업: 온보딩과 알림 설정 — /p/app-onboarding.md\\n결정 필요: 알림 기본값 → 켬 (추천: 켬; 다른 선택지: 끔)\\n",
         "settled": "PR #64를 정리했습니다\\nsettle: 사람 필요 @7b0a03f\\n",
         "preview": "# PR 미리보기: 제목\\nship: local feat/x @abc1234 — 1 commits, not pushed\\nPR 본문 초안: /g/pr-body.md\\n"
                    "preview: /g/preview-feat-x.md\\n결정 필요: feat/x @abc1234 PR 열기 전 미리보기 /g/preview-feat-x.md → 열지 않음 "
@@ -868,11 +868,11 @@ class GbaseRunTest(unittest.TestCase):
         _, out = self.run_cli("--repo", str(self.repo), "--slot", "ship", "--model", "haiku")
         self.assertIsNone(json.loads(Path(out[-1]).read_text())["turn_limit"])
 
-    def test_plan_slot_reports_the_plan_file_and_its_slices(self):
+    def test_plan_slot_reports_the_plan_file_and_its_build(self):
         _, out = self.run_cli("--repo", str(self.repo), "--slot", "plan", "--task", "온보딩", "--model", "plan")
         result = json.loads(Path(out[-1]).read_text())
         self.assertEqual((result["status"], result["plan_file"]), ("done", "/p/app-onboarding.md"))
-        self.assertEqual(result["followups"], ["1. 스키마와 첫 화면", "2. 알림 설정"])
+        self.assertEqual(result["followups"], ["온보딩과 알림 설정 — /p/app-onboarding.md"])
         self.assertEqual(result["decisions"][0]["question"], "알림 기본값")
         self.assertIn("/gbase:plan 온보딩", Path(result["prompt_path"]).read_text())
 

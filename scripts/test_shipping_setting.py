@@ -91,16 +91,10 @@ class SameLineFormat(unittest.TestCase):
     def test_the_value_lines_take_the_same_prefixes(self):
         for form in (f for f in ON if "{k}:\n" not in f):
             with self.subTest(form=form):
-                self.env.write_bytes((fill(form, ("reviewers", "@alice")) + "\n" + fill(form, ("labels", "needs-review"))
-                                      + "\n" + fill(form, ("PR size", "400 lines"))).encode("utf-8"))
+                self.env.write_bytes((fill(form, ("reviewers", "@alice")) + "\n" + fill(form, ("labels", "needs-review"))).encode("utf-8"))
                 policy = sp.review_policy()
                 self.assertEqual([r.lower() for r in policy.get("reviewers", [])], ["alice"])
                 self.assertEqual([l.lower() for l in policy.get("labels", [])], ["needs-review"])
-                self.assertEqual(policy.get("size"), 400)
-        for form in OFF:
-            with self.subTest(form=form):
-                self.env.write_bytes(fill(form, ("PR size", "400 lines")).encode("utf-8"))
-                self.assertIsNone(sp.review_policy().get("size"), "ship-prep reads this form as a size")
 
     def replies(self, text):
         return ps.replies_mode(None, str(self.env), text)[0] == "draft"

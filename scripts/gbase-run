@@ -91,7 +91,7 @@ TOKEN_KEYS = ("fresh", "cache_read", "output")
 PR_URL = re.compile(r"^pr: <?(https?://[^\s<>`]+)", re.M)  # go/branch-pr's `pr: <url>` line
 MOCKUP = re.compile(r"^mockup( url| shots)?: (.+)$", re.M)
 PLAN = re.compile(r"^plan: (.+)$", re.M)  # gbase:plan's plan file
-FOLLOWUP = re.compile(r"^남은 작업: (.+)$", re.M)  # work's size gate: a slice of the task left for a later run
+FOLLOWUP = re.compile(r"^남은 작업: (.+)$", re.M)
 LESSON = re.compile(r"^교훈: .*$", re.M)  # content-common's feedback intake: a lesson for a work run to ship
 REPORTED_PROBLEM = re.compile(r"^환경 문제: .*$", re.M)
 POLL = 5  # seconds between checks while --exclusive waits for another run on the same repo
@@ -579,7 +579,7 @@ def review_md(findings, models):
 MAX_TURNS = 300
 WRAPUP_TURNS = 30
 # the same kind of guard in dollars (the API-equivalent cost claude reports): of 151 work runs with a cost, one went
-# over this ($714) and it was a task that should have been split. 0 turns the cap off.
+# over this ($714). 0 turns the cap off.
 MAX_BUDGET_USD = 300
 WRAPUP_BUDGET_USD = 10
 # one more short session for a run the cap ended mid-work, so it leaves a report a next run can start from

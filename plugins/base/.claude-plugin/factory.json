@@ -65,7 +65,7 @@
       "invoke": "/gbase:plan <idea>",
       "model": "opus",
       "env": ["AGENT_HEADLESS", "AGENT_ASK_CMD"],
-      "notes": "Read-only: turns an idea or a vague request into a plan file and PR-sized slices. Checks the premise, decides what the repo settles, applies its recommendation on product choices and reports each as a `결정 필요:` line (AGENT_ASK_CMD can answer them), and never changes the user's stated direction on its own. Ends with `plan: <path>` and one `남은 작업: <task>` line per slice, which the runner reads into result.json `plan_file` and `followups`; the caller starts the slices as work runs in order. Writes no code and opens no PR."
+      "notes": "Read-only: turns an idea or a vague request into a plan file with ordered, checked steps. Checks the premise, decides what the repo settles, applies its recommendation on product choices and reports each as a `결정 필요:` line (AGENT_ASK_CMD can answer them), and never changes the user's stated direction on its own. Ends with `plan: <path>` and one `남은 작업: <task>` line for the build (one per PR only when the plan says why it is several), which the runner reads into result.json `plan_file` and `followups`; the caller starts it as a work run. Writes no code and opens no PR."
     },
     "learn": {
       "invoke": "/gbase:correct",

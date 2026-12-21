@@ -1,6 +1,6 @@
 ---
 name: work
-description: "The default way to carry out a task in gbase. Use before a feature, refactor, or fix that touches more than one file or changes a signature other files call, a design or architecture choice, a bug of unknown cause, a performance issue, a diagnosis from a trace or profile, or work that spans several PRs ('여러 파일에 걸쳐 구현해 줘', '리팩터링해 줘', '느린 이유 진단해 줘'). Not for a quick question, a contained one-file change, or a change the request already spells out. A finished change continues into gbase:go, asked first."
+description: "The default way to carry out a task in gbase. Use before a feature, refactor, or fix that touches more than one file or changes a signature other files call, a design or architecture choice, a bug of unknown cause, a performance issue, a diagnosis from a trace or profile, or work asked for as several PRs ('여러 파일에 걸쳐 구현해 줘', '리팩터링해 줘', '느린 이유 진단해 줘'). Not for a quick question, a contained one-file change, or a change the request already spells out. A finished change continues into gbase:go, asked first."
 allowed-tools: Bash Read Edit Write Glob Grep AskUserQuestion Agent Skill
 ---
 
@@ -24,14 +24,14 @@ Before any `AskUserQuestion`, check `printenv AGENT_HEADLESS`; when it prints `1
 - **Skills the repo names** in `CLAUDE.md`/`AGENTS.md` for this kind of work → load them before the first edit, as todo items. After that, load only what the todo list or this file names.
 - **The task corrects a mistake an agent made** (the user says it happened again, or hands over `교훈:` lines) → read [references/correction.md](references/correction.md) before the fix.
 - **The task touches what a user sees** (a screen, component, on-screen copy, onboarding, an empty/loading/completion state, an icon, a store screenshot; judge by the files it will touch, `.tsx`, `.swift`, styles, views, not by its wording) → `Skill(skill: "gbase:design-taste")` before the first edit, as a todo item. Two skips don't call it at all: the task hands over a design to match (a Figma file or link, a mockup the user picked) → `skip: design given`, build to that design; only logic changes inside a UI file (a handler, a data fetch) → `skip: no visible change`.
-- **More than one PR's worth** (changes that could each ship and be reviewed on their own: separate features, a migration plus the feature that uses it, unrelated screens) → split before the first edit, without asking. Do only the first slice, the one the others depend on, through Ship, and report every other slice as its own `남은 작업: <task>` line at column 0 that a fresh run can take with no other context. Work that only holds together as one change (one screen's design pass, a rename across its callers) is done whole, with the reason in one line.
+- **One request is one PR.** Do every part of it before Ship, however many there are, also where a playbook or a principle would split it. Split only when the user asks, the repo or team has its own PR practice (stacked PRs), or one deploy of the whole would break something (`gbase:compat-check`); say which in one line, ship the first PR, and report each later one as `남은 작업:` (a run holds one PR). Otherwise a `남은 작업: <task>` line, at column 0 and written for a fresh run, is only for work found outside the request or a part that is actually blocked, with the reason.
 
 ## 1. Pick one route
 
 | The task is | Its steps |
 |---|---|
 | A contained change: one file or one obvious edit, with an obvious check | Nothing to read. Make it, check it, Ship. |
-| An idea, open product choices, "기획해 줘" | `gbase:plan`; each slice its plan file ends with is its own task here. |
+| An idea, open product choices, "기획해 줘" | `gbase:plan`; its plan file is one task here. |
 | A read-only question (how, why, A or B) | `gbase:how`, plus `gbase:why` for history. Answer with evidence or a tradeoffs table. No code. |
 | A defect to fix | `gbase:bug-fix`, then Ship |
 | Anything else: new or changed behavior, a refactor, a slowness, a capture or live process to diagnose, a metric to push, a port, an eval, a prototype, an unattended run, phased work | Only now, `Read` [references/playbooks.md](references/playbooks.md) for the playbook in `../poteto-mode/playbooks/`. |
@@ -52,7 +52,7 @@ Before calling it, write the route's surface verification as `behavior:` lines (
 
 - **Prove it works** on the real artifact: run it, read the actual value. "It compiles" and a sub-agent's "done" are not proof.
 - Code changing a signature, type, or data shape other functions use, on any route → `Read` `../architect/SKILL.md` and weigh its two shapes before the first edit; the reply names both, kept and dropped. Nothing to weigh → no read; the reply has the line `skip: inside one function`, or `skip: shape given` when the task writes out the types, signatures, and module boundaries (files and to-dos aren't a shape).
-- A call that hinges on a principle (root cause or smallest change, a guard or a stopgap, how to split or verify, whether to stop and ask) → [references/principles.md](references/principles.md).
+- A call that hinges on a principle (root cause or smallest change, a guard or a stopgap, how to verify, whether to stop and ask) → [references/principles.md](references/principles.md).
 - Reading many files, long logs, CI output, transcripts, or a large capture → `subagent_type: "gbase:scout"`. Two or more independent code units → one `subagent_type: "gbase:worker"` each, launched together; a single unit, a design call, or units that write the same files stay here. Read [references/workers.md](references/workers.md) before either.
 
 ## Reply
