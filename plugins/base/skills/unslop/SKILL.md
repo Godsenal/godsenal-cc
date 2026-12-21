@@ -7,6 +7,8 @@ description: "Rewrites prose to remove AI writing tells (filler, hedging, AI voc
 
 Ported from pstack's `unslop` (MIT), with Korean tells added. Rewrite the text so none of the patterns below remain; keep the meaning, the facts, and the intended tone. Return the rewritten text, not a list of what changed, unless asked.
 
+**Fix the wording, never the content.** Don't bring a fact, number, or claim in from elsewhere in the document, and don't delete, merge, or move a sentence that carries one, a card, or a section. A rule below that would need that becomes a `확인 필요:` line in your reply, never applied. Removing filler words and stock phrases that carry no fact is wording.
+
 ## 출력 언어
 
 사용자에게 보이는 텍스트(설명, 요약)는 **한국어**로 쓴다. 다듬는 대상 글은 원래 언어를 유지한다 — 영어 PR은 영어로, 한국어 문서는 한국어로. 코드·식별자·경로·명령어는 그대로 둔다. 사용자가 다른 언어로 요청하면 그 언어를 따른다.
@@ -14,9 +16,9 @@ Ported from pstack's `unslop` (MIT), with Korean tells added. Rewrite the text s
 ## Content
 
 - **Superficial -ing phrases** ("highlighting…", "ensuring…", "showcasing…"). Delete, or say what actually happens.
-- **Vague attributions** ("experts believe", "industry reports suggest"). Name the source or delete.
-- **Generic conclusions** ("the future looks bright"). State the plan or the fact.
-- **Says how it feels, not what it does.** Replace it with the mechanism or a number. If the sentence could appear unchanged in another project's docs, cut it.
+- **Vague attributions** ("experts believe", "industry reports suggest"). Name the source if the text names it; otherwise drop the attribution words and flag it.
+- **Generic conclusions** ("the future looks bright"). Drop the stock phrase; keep any claim in it.
+- **Says how it feels, not what it does.** Use the mechanism or number the same sentence already gives. If the sentence could appear unchanged in another project's docs, flag it.
 
 ## Language
 
