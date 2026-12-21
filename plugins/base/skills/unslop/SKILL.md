@@ -40,10 +40,6 @@ Ported from pstack's `unslop` (MIT), with Korean tells added. Rewrite the text s
 
 ## Korean
 
-The same rules apply; these are the forms they take in Korean.
+The same rules apply. **Before rewriting any Korean text, read [references/korean.md](references/korean.md) in full**: it holds the Korean forms with a before and after for each, including the tells a pass without it missed in a real Korean portfolio (formula slogans, forced groups of three, closing sections anyone could have written, causal chains stated as certain, monotone 합니다체, too-clean quotes and numbers, self-referential connectors, a full-sentence title on every block), and the 번역투 (~에 대해, ~을 통해, ~되어지다, ~를 진행하다).
 
-- **번역투**: "~에 대해", "~을 통해", "~에 있어서", "~되어지다"(이중 피동), "~하는 것이 가능하다" → 동사로 바로 쓴다("~할 수 있다", "~로", "~에서").
-- **의미 없는 서두와 맺음말**: "중요한 점은 ~", "~라고 할 수 있습니다", "결론적으로", "도움이 되셨길 바랍니다", "궁금한 점이 있으면 말씀해주세요" → 지운다.
-- **명사 나열·한자어 압축**: "검증 수행 후 결과 확인 필요" → "검증을 돌리고 결과를 확인해야 한다". 화살표·기호로 문장을 대신하지 않는다.
-- **과한 존댓말 겹침**("~해주시면 감사하겠습니다", "~하실 수 있으십니다") → 한 단계로. 문서는 한 가지 문체(합니다체 또는 한다체)로 통일한다.
-- **영어 단어를 섞은 추상어**("임팩트 있는 솔루션을 레버리지") → 구체적인 한국어 또는 실제 이름.
+What only the author knows (whether a quote is verbatim, whether a number really came out that neat) is never rewritten or invented: list it after the rewritten text as `확인 필요:` lines, in your reply and never inside a file you rewrite in place.
