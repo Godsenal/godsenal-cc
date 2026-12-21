@@ -40,7 +40,9 @@ Ported from pstack's `unslop` (MIT), with Korean tells added. Rewrite the text s
 
 ## Korean
 
-The same rules apply; these are the forms they take in Korean.
+The same rules apply; these are the forms they take in Korean, and [references/korean.md](references/korean.md) holds the rest. Read it in full before rewriting Korean text.
+
+**Korean text: fix the wording, never the content.** Don't bring a fact, number, or claim in from elsewhere in the document, don't delete, merge, or move a sentence, card, or section, and don't add or remove a hedge. Where a rule here says to cut, or to state the fact or number instead, put the suggestion in a `확인 필요:` line of your reply and leave the text.
 
 - **번역투**: "~에 대해", "~을 통해", "~에 있어서", "~되어지다"(이중 피동), "~하는 것이 가능하다" → 동사로 바로 쓴다("~할 수 있다", "~로", "~에서").
 - **의미 없는 서두와 맺음말**: "중요한 점은 ~", "~라고 할 수 있습니다", "결론적으로", "도움이 되셨길 바랍니다", "궁금한 점이 있으면 말씀해주세요" → 지운다.
