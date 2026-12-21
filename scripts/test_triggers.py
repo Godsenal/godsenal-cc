@@ -96,14 +96,18 @@ class Problems(unittest.TestCase):
 
 
 class Listing(unittest.TestCase):
-    def test_a_skill_name_in_two_plugins_fails(self):
+    def test_a_skill_name_in_two_plugins_is_keyed_by_plugin(self):
         with tempfile.TemporaryDirectory() as tmp:
-            for plugin in ("a", "b"):
-                md = Path(tmp, "plugins", plugin, "skills", "review", "SKILL.md")
+            for plugin, skill in (("a", "review"), ("b", "review"), ("b", "ship")):
+                md = Path(tmp, "plugins", plugin, "skills", skill, "SKILL.md")
                 md.parent.mkdir(parents=True)
-                md.write_text("---\nname: review\ndescription: review things\n---\n", encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "two plugins have a skill named review"):
-                tr.listing(tr.check_module().frontmatter, Path(tmp))
+                md.write_text(f"---\nname: {skill}\ndescription: {skill} things\n---\n", encoding="utf-8")
+            manifest = Path(tmp, "plugins", "a", ".claude-plugin", "plugin.json")
+            manifest.parent.mkdir()
+            manifest.write_text('{"name": "ga"}', encoding="utf-8")
+            docs = tr.listing(tr.check_module().frontmatter, Path(tmp))
+        self.assertEqual(docs, {"ga:review": "review review things", "b:review": "review review things",
+                                "ship": "ship ship things"})
 
 
 class RealListing(unittest.TestCase):

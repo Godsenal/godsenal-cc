@@ -152,6 +152,33 @@
         "PR 올리기 전에 이 코드 문제 없는지 봐 줘"
       ]
     },
+    "gbase:design": {
+      "min_rank1": 1,
+      "negative": [
+        "버튼 간격 8px 로 바꿔 줘",
+        "이 버튼 문구 '저장하기'로 고쳐 줘",
+        "이 피그마 그대로 화면 구현해 줘",
+        "화면은 그대로 두고 저장 실패하면 재시도하게 로직만 고쳐 줘",
+        "API 설계해줘",
+        "Design the database schema for orders"
+      ],
+      "train": [
+        "설정 화면 디자인해줘",
+        "랜딩 페이지 만들어줘",
+        "이 화면 밋밋한데 전면 개편해줘",
+        "이 화면 디자인 점검해줘",
+        "Design a new pricing page for our site",
+        "홈 화면이 너무 심심해, 다시 디자인해 줘",
+        "Redesign the dashboard, it looks generic",
+        "UI 디자인 감사해서 어색한 데 고쳐 줘"
+      ],
+      "test": [
+        "Our marketing site looks dated, give it a fresh design",
+        "Audit the design of the signup screen and fix what looks off",
+        "마이페이지 화면 디자인 새로 잡아 줘",
+        "제품 소개 랜딩 하나 예쁘게 뽑아 줘"
+      ]
+    },
     "design-taste": {
       "min_rank1": 1,
       "negative": [

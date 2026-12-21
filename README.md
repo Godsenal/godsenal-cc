@@ -86,15 +86,23 @@ Core productivity tools for Claude Code — skill discovery, autonomous branch/P
 - The UI leads the action (placement, a selected default, a peeking next card) instead of a caption that explains it; text stays only for input formats, money or irreversible consequences, errors, and an empty state's next step
 - Interactive onboarding placed where the user would otherwise wait; no feature, share button, or selling point nobody asked for; a redesign that visibly changes something; a reference's feel without copying its layout
 - Platform details count as done: safe areas, keyboard, the smallest screen, skeletons, current iOS materials, light and dark; screenshots before calling a screen done
-- Each rule cites the user's words in [`references/sources.md`](plugins/base/skills/design-taste/references/sources.md) with external references; new design feedback is reported as a `교훈: design-taste — …` line for a `work` run to ship. `mockup` and gapp's `design` load it first
-- Triggers from its description alone, with no hook. When many skills are installed, Claude Code lists rarely used skills by name only, so on an account where it has never run it can be skipped until it is invoked once (by name, `mockup`, or `design`); after that its description stays listed
+- Each rule cites the user's words in [`references/sources.md`](plugins/base/skills/design-taste/references/sources.md) with external references; new design feedback is reported as a `교훈: design-taste — …` line for a `work` run to ship. `design`, `mockup`, and gapp's `design` load it first
+- Triggers from its description alone, with no hook. When many skills are installed, Claude Code lists rarely used skills by name only, so on an account where it has never run it can be skipped until it is invoked once (by name, or through `mockup` or either `design`); after that its description stays listed
+
+**design** (skill, model-invocable) — The guide for UI work: sizes the request, runs only the steps that size needs, and ends by looking at the rendered screen. Works with no outside design skill installed.
+
+- A tweak is built and looked at; an improvement follows the look that is there; a new screen, landing page, or full redesign also gets references (`design-refs`) and a settled look written to `DESIGN.md` and tokens; a check looks first, fixes what is broken, and proposes the rest; a given design is built as given
+- Building always goes through `design-taste`, whose rules win over the references here and over any outside design skill (`impeccable`, `design-taste-frontend`, …)
+- Standards for the look, type and space, motion, and landing pages live in `references/`, each read only when the work touches it, written in gbase's own words with their [sources](plugins/base/skills/design/references/sources.md)
+- The check covers a small and a wide width, dark mode, very long text, empty data, and the keyboard; a screen that couldn't be run is reported as not looked at
+- `/gbase:mockup` is offered for a new screen, never called. `design-taste` sends big UI work here, which is also how `work` reaches it. gapp's `design` still decides an app's look with you; this skill follows the `DESIGN.md` it wrote
 
 **design-refs** (skill, model-invocable) — Looks at how real apps and sites solved a screen before a new one is drawn or an old one fully redesigned. Read-only.
 
 - One question first, then 5–8 screens opened in the browser and read from screenshots: Mobbin's public pages for app screens, live sites first for landings, about two from another field
 - Reports the question, what was seen (name, link, one line each), two or three things to take and why, what not to take, what the product already does better, and what stayed closed
 - Never signs up, logs in, or pays, and never reports a screen it didn't see; with no browser it says so and lists nothing. Captures stay in a temporary folder, documents get links
-- `design-taste` calls it before a new screen or a full redesign, which is also how `work` reaches it; gapp's `kickoff` suggests it when picking reference apps
+- `design` calls it before a new screen or a full redesign; gapp's `kickoff` and `design` suggest it when picking reference apps
 
 **plan** (skill, model-invocable) — Turn an idea or a vague request into a plan a work run can build without guessing. Checks the premise (what exists, what if nothing is built, the smaller version), settles the decisions only you can make in rounds with a recommended answer each, looks facts up itself, and ends with PR-sized slices that each carry a check. Read-only: one plan file under `~/.gbase/plans/`, no code. Headless (`plan` slot) it applies its recommendations and reports them as `결정 필요:` lines. Interview modeled on Matt Pocock's `grilling`, decision classes on gstack's `autoplan`.
 
@@ -313,7 +321,7 @@ It sets `AGENT_HEADLESS=1` and the other variables (ship owner `orchestrator` by
 
 ### gapp
 
-App-building harness — takes a raw app idea all the way to an App Store submission, one skill per stage. Every stage reads/writes `docs/HARNESS.md` (a living pipeline document), and every stage **auto-continues into the next one** unless the user says stop — you should never wonder "what do I run now". Distilled from shipping a real Expo + Supabase app (somandlee) end to end. Delegates to best-in-class skills when installed (gstack `office-hours` for idea validation, gstack `design-consultation` + taste skills for design) instead of reimplementing them.
+App-building harness — takes a raw app idea all the way to an App Store submission, one skill per stage. Every stage reads/writes `docs/HARNESS.md` (a living pipeline document), and every stage **auto-continues into the next one** unless the user says stop — you should never wonder "what do I run now". Distilled from shipping a real Expo + Supabase app (somandlee) end to end. Delegates to best-in-class skills when installed (gstack `office-hours` for idea validation, gbase's design skills for design) instead of reimplementing them.
 
 > **출력 언어:** 모든 gapp 스킬은 사용자와의 대화(진행 보고, 판정 표, `AskUserQuestion`)를 **한국어**로 낸다. 단 **앱 산출물**(앱 UI 문구, 랜딩 카피, 개인정보/지원 페이지, 스토어 메타데이터)은 대화 언어가 아니라 `kickoff`에서 정한 **앱 언어**(`docs/HARNESS.md`)를 따른다. 코드·명령어·워크플로 YAML·상태 라벨은 영어 그대로, PR 제목·본문은 기본 한국어(레포가 분명히 다른 언어로 PR을 써 왔으면 그 언어).
 
@@ -323,7 +331,7 @@ Pipeline:
 |---|---|---|
 | 0 | **kickoff** | Office-hours-style idea interview (delegates to gstack `office-hours` if installed) — locks product/stack/design-direction/backend decisions, always fetching the *current* latest Expo SDK instead of trusting memory; creates `docs/HARNESS.md`, then flows straight into scaffold |
 | 1 | **scaffold** | Expo project setup with battle-tested conventions: versioned-docs-only rule in the new repo's CLAUDE.md, bootstrap import order, `EXPO_PUBLIC_*` env discipline (never throw on missing config), pure-core + thin-IO test layout, DevMenu with state-reset + demo-seed actions, `theme/tokens.ts` skeleton |
-| 2 | **design** | Design decision session using gstack `design-consultation`, taste skills, and `mobile-app-ui-design` (prompts installation if missing) — locks aesthetic/typography/color/spacing into real token values + `DESIGN.md`; enforces Korean-app font rules (no system-ui fallback) |
+| 2 | **design** | Design decision session on gbase's `design-refs` and `design-taste` (no outside design skill needed) — locks aesthetic/typography/color/spacing into real token values + `DESIGN.md`; enforces Korean-app font rules (no system-ui fallback) |
 | 3 | **backend** | Supabase setup with the proven security model: RLS-gated reads, `security definer` RPCs for privileged writes (with mandatory permission pre-check — a recurring real-world bug), private storage + signed URLs only, `service_role` in Edge Functions only, append-only migrations, local-first/cloud-canonical sync with a `pending_ops` offline retry queue, plus a cloud integration smoke-test script |
 | 4 | **cicd** | GitHub Actions + EAS: PR/main CI, main-push = OTA update, `v*` tag = native build + auto-submit, Supabase deploy on `supabase/**` — ships four generalized workflow templates (in `references/`) and walks the one-time setup checklist (secrets, channel↔branch link, submit credentials, branch protection) |
 | 5 | **analytics** | PostHog in one pass — product analytics + error tracking + structured logs, wired into both the Next.js web app and the Expo app: lazy env resolution (module-scope `process.env` reads run *before* dotenv in worker scripts and silently disable all instrumentation), `/ingest` reverse-proxy rewrites with the middleware matcher exclusion, `_isIdentified()`-gated reset (a naive `reset()` re-rolls every anonymous visitor's id), OTel log pipeline for Node (the SDK has no `logger`, and PostHog's own doc example uses a stale positional `BatchLogRecordProcessor` signature), flush-before-exit discipline for cron workers, app↔web person unification over the WebView bridge, guarded source-map upload, and **end-to-end verification by querying PostHog over MCP** — "it built" is not verification |
@@ -363,6 +371,7 @@ After installation, the following are available:
 /gbase:bug-fix                 # Fix a bug at its root cause — reproduce, narrow, verify on the same surface (skill, model-invocable)
 /gbase:reproduce <bug|request> # Turn a bug or request into a check that fails now — command, failing output, expected (skill, model-invocable)
 /gbase:mockup <request>        # Clickable single-file HTML mockup + screenshots, outside the repo (skill, explicit only)
+/gbase:design <request>        # UI work sized first: references, look, build, a check of the rendered screen (skill, model-invocable)
 /gbase:design-taste            # The user's UI/UX taste rules, auto-loaded on screen work, and loaded by `work` before a screen edit (skill, model-invocable)
 /gbase:design-refs <screen>    # Real apps and sites that solved this screen, seen in a browser, with links (skill, model-invocable)
 /gbase:plan <idea>             # Idea → decisions → PR-sized slices with checks; no code (skill, model-invocable)
@@ -389,7 +398,7 @@ After installation, the following are available:
 /gapp:kickoff                  # New app idea → office-hours interview → decisions + HARNESS.md
 /gapp:next                     # Resume: where am I? → runs the next stage automatically
 /gapp:scaffold                 # Expo project setup (latest SDK, conventions, CLAUDE.md)
-/gapp:design                   # Design decision session → tokens + DESIGN.md (taste skills)
+/gapp:design                   # Design decision session → tokens + DESIGN.md
 /gapp:backend                  # Supabase backend with the proven security model
 /gapp:cicd                     # GitHub Actions + EAS pipeline (OTA on main, build on v* tags)
 /gapp:analytics                # PostHog: product analytics + error tracking + logs (web + app)

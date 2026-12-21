@@ -550,15 +550,22 @@ CONTRACTS = [
         ("교훈:", [shorts("content-common"), shorts("shorts-common"), skill("design-taste"), ORCHESTRATOR, RUNNER, FACTORY]),
     ]),
     Contract("design-taste",
-             "mockup and gapp's design load the user's taste rules before drawing; work loads them before screen work, and its workers do too (they don't inherit loaded skills)", [
+             "design, mockup, and gapp's design load the user's taste rules before drawing; work loads them before screen work, and its workers do too (they don't inherit loaded skills)", [
+        ('Skill(skill: "gbase:design-taste")', [skill("design")]),
         ("gbase:design-taste", [skill("mockup"), "plugins/app/skills/design/SKILL.md", skill("work"),
                                 "plugins/base/skills/work/references/workers.md", "plugins/base/agents/worker.md"]),
     ]),
-    Contract("design-refs",
-             "design-taste sends a new screen or a full redesign to the reference step, which is how work reaches it; a mockup round skips it, workers get the report instead of repeating it, and gapp's kickoff suggests it", [
-        ('Skill(skill: "gbase:design-refs")', [skill("design-taste")]),
-        ("gbase:design-refs", ["plugins/base/skills/work/references/workers.md", "plugins/app/skills/kickoff/SKILL.md"]),
+    Contract("design",
+             "design sizes UI work and offers a mockup; design-taste sends a new screen, a landing page, or a full redesign to it, which is how work reaches it; a mockup round skips it, and gapp's design and landing say who does what", [
+        ('Skill(skill: "gbase:design")', [skill("design-taste")]),
         ("a `gbase:mockup` round", [skill("design-taste")]),
+        ("`/gbase:mockup <request>`", [skill("design")]),
+        ("`gbase:design`", ["plugins/base/skills/work/references/workers.md", "plugins/app/skills/design/SKILL.md", "plugins/app/skills/landing/SKILL.md"]),
+    ]),
+    Contract("design-refs",
+             "design runs the reference step before a new screen or a full redesign; workers get the report instead of repeating it, and gapp's design and kickoff suggest it", [
+        ('Skill(skill: "gbase:design-refs")', [skill("design")]),
+        ("gbase:design-refs", ["plugins/base/skills/work/references/workers.md", "plugins/app/skills/kickoff/SKILL.md", "plugins/app/skills/design/SKILL.md"]),
         ("gbase:design-taste", [skill("design-refs")]),
     ]),
     Contract("runner-flags", "runner.md documents the flags gbase-run parses", [
