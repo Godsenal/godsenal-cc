@@ -54,16 +54,21 @@ def check_module():
     return module
 
 
+def plugin_name(md):
+    manifest = md.parents[2] / ".claude-plugin" / "plugin.json"
+    return json.loads(manifest.read_text(encoding="utf-8"))["name"] if manifest.is_file() else md.parents[2].name
+
+
 def listing(frontmatter, root=None):
-    out = {}
+    texts = []
     for md in sorted((root or ROOT).glob("plugins/*/skills/*/SKILL.md")):
         fm = frontmatter(md.read_text(encoding="utf-8")) or {}
         if fm.get("disable-model-invocation", "").lower() in ("true", "yes", "on") or not fm.get("description"):
             continue
-        if md.parent.name in out:
-            raise ValueError(f"two plugins have a skill named {md.parent.name}: key triggers.json by plugin before scoring them")
-        out[md.parent.name] = md.parent.name.replace("-", " ") + " " + fm["description"]
-    return out
+        texts.append((md, md.parent.name.replace("-", " ") + " " + fm["description"]))
+    plugins_with = Counter(md.parent.name for md, _ in texts)
+    return {f"{plugin_name(md)}:{md.parent.name}" if plugins_with[md.parent.name] > 1 else md.parent.name: text
+            for md, text in texts}
 
 
 class Index:
