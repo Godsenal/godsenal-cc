@@ -94,7 +94,8 @@ Core productivity tools for Claude Code — skill discovery, autonomous branch/P
 - A tweak is built and looked at; an improvement follows the look that is there; a new screen, landing page, or full redesign also gets references (`design-refs`) and a settled look written to `DESIGN.md` and tokens; a check looks first, fixes what is broken, and proposes the rest; a given design is built as given
 - Building always goes through `design-taste`, whose rules win over the references here and over any outside design skill (`impeccable`, `design-taste-frontend`, …)
 - Standards for the look, type and space, motion, and landing pages live in `references/`, each read only when the work touches it, written in gbase's own words with their [sources](plugins/base/skills/design/references/sources.md)
-- The check covers a small and a wide width, dark mode, very long text, empty data, and the keyboard; a screen that couldn't be run is reported as not looked at
+- An app screen keeps the structure people already know for that kind of screen, takes its form from what the user came to find out (a change over time is a chart along time), and groups mixed settings-like rows visibly instead of with hairlines alone
+- The check covers a small and a wide width, dark mode, very long and enlarged text, control size and focus, controls hidden by the keyboard or a fixed bar, contrast, and empty and failed data; a screen that couldn't be run is reported as not looked at
 - `/gbase:mockup` is offered for a new screen, never called. `design-taste` sends big UI work here, which is also how `work` reaches it. gapp's `design` still decides an app's look with you; this skill follows the `DESIGN.md` it wrote
 
 **design-refs** (skill, model-invocable) — Looks at how real apps and sites solved a screen before a new one is drawn or an old one fully redesigned. Read-only.

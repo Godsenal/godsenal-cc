@@ -15,8 +15,8 @@ Read when setting text sizes, line breaks, spacing, or density. The project's ow
 ## Space
 
 - **Distance says what belongs together.** The gap inside a group is clearly smaller than the gap between groups, about half or less. A heading sits closer to its own text than to what is above it.
-- Reach for a gap first, then a hairline, then a change of ground. A card is for a thing the user can pick up, open, or compare; a card inside a card is one too many.
-- One left edge down the screen. Rows of the same kind share a height and a baseline.
+- **Group the way that kind of content is usually grouped** on the platform and in this app. Settings, an account, and other screens that mix values, controls, and actions sit in filled or inset groups, so each group is seen before it is read. One long list of the same thing is plain rows with a hairline or a gap. Running text needs only space. A box around every one-line item, or a box inside a box, groups nothing.
+- Rows of the same kind share a left edge, a height, and a baseline.
 - **Density follows use:** a tool opened all day is tighter than a screen seen once.
 - Touch targets are at least 44pt even when the mark is smaller, with 8px between neighbours.
 - Squint at the screenshot: the main action, the content, and the groups should still be findable in that order. When they are not, change size or space before adding color.
