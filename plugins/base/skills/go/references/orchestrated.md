@@ -8,7 +8,7 @@ Under `AGENT_SHIP_OWNER=orchestrator`, or `AGENT_HEADLESS=1` with any owner, a c
 
 ## 2–3. Review ∥ polish
 
-The agents inherit the `AGENT_*` variables, so polish and review apply their own headless defaults. If the finder hasn't returned when polish finishes, wait on its completion notice, not on a wakeup. Review's table is not the run's report: a headless `work` run stopped there once, with the change uncommitted and no PR.
+The agents inherit the `AGENT_*` variables, so polish and review apply their own headless defaults. If the finder hasn't returned when polish finishes, wait on its completion notice, not on a wakeup. Review's table is not the run's report: a run that stops there leaves an uncommitted change and no PR.
 
 ## 4. Verification gate
 
@@ -26,6 +26,6 @@ When the agent owns shipping, the report must carry the `pr: <url>` line at colu
 
 Under `AGENT_HEADLESS=1` (the owner is the agent here): add `--until-settled` to the args (the `--no-review` rule still applies) instead of the persistent watch, which has no one to end it under `claude -p`; monitor pushes its fixes, replies, and ends with one `settle:` line.
 
-Pass `--merge` along with it only when this invocation or the task itself asked for the merge in words ("머지", "merge", `--merge`); a project instruction alone is not enough here. Monitor then merges once the head settles, under its `--merge` gates, and a gate that would ask leaves a `결정 필요:` line instead. Never run `gh pr merge` yourself: a hand merge skips the settle wait and leaves no `settle:` line (14 PRs merged that way in one week, with their checks red). A `--draft` PR stays a draft; say so in a `결정 필요:` line.
+Pass `--merge` along with it only when this invocation or the task itself asked for the merge in words ("머지", "merge", `--merge`); a project instruction alone is not enough here. Monitor then merges once the head settles, under its `--merge` gates, and a gate that would ask leaves a `결정 필요:` line instead. Never run `gh pr merge` yourself: a hand merge skips the settle wait and leaves no `settle:` line, and it can merge over a red check. A `--draft` PR stays a draft; say so in a `결정 필요:` line.
 
 In the same headless run, deferred findings shrink to their table: nothing is asked or pushed after monitor, so the `settle:` verdict stays true for the head it names.

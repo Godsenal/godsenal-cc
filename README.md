@@ -114,7 +114,7 @@ Core productivity tools for Claude Code — skill discovery, autonomous branch/P
 
 **why** (skill, model-invocable) — Find out why code is the way it is, with citations. Ported from pstack's `why`.
 
-- Anchors on `git blame`, file history, and the PRs behind it, then queries every connected evidence source in parallel — issue tracker, docs, chat, error tracking/observability/analytics MCPs (PostHog counts for two) — one investigator per source
+- Anchors on `git blame`, file history, and the PRs behind it, then queries the connected evidence sources the question points to, in parallel (all of them when nothing points past the commits and PRs) — issue tracker, docs, chat, error tracking/observability/analytics MCPs (PostHog counts for two) — one investigator per source
 - Every claim is tiered Direct / Supported / Inferred / Speculative / Unknown and phrased to match; "What We Don't Know" and a per-source coverage line are mandatory, and a hypothesis embedded in the question is tested, not confirmed
 - Before a change, ends with a Preserve / Change / Avoid / Risk constraint set
 
@@ -153,12 +153,12 @@ Core productivity tools for Claude Code — skill discovery, autonomous branch/P
 - **Tests the change adds or edits** (`references/tests.md`, read only when the target has a test file): each is judged against two imagined edits — break the behavior (does it fail?) and change only the internals (does it still pass?). A test that fails either is reported as `needs decision` with the edit that shows it and is never auto-fixed; no agent is launched to find them, and none for a change without tests
 - Invoke via `/gbase:review`, from `go` before the PR opens, or let `monitor` run it on a PR it didn't ship
 
-**polish** (skill) — A comment pass, then a two-pass behavior-preserving polish on the current diff. The polish role in `go` / `monitor`; distinct from the built-in `simplify` in its 3-lens fan-out, risk-split posture, recall gate, out-of-diff guard, and non-destructive revert.
+**polish** (skill) — A comment pass, then a two-pass behavior-preserving polish on the current diff. The polish role in `go` / `monitor`; distinct from the built-in `simplify` in its three lenses, risk-split posture, recall gate, out-of-diff guard, and non-destructive revert.
 
 - Packaged as a Skill (`plugins/base/skills/polish/SKILL.md`); model-invocable
 - **Pass 0 — Comments**: `scripts/added-comments` counts the comments on the diff's added lines. None → no comment agent. Otherwise polish reads pstack's `no-comments` by path (`references/comments.md`): one `gbase:comment-sicko` agent judges every added comment, and the accepted ones are deleted. With `risk: medium` or `high` from the caller, a workaround a comment was covering is replaced by its root-cause fix inside the diff's files; on `low` (and a bare `/gbase:polish`) it is only reported. A constraint comment (`do not remove`) is turned into a type, test, or lint only when a person approves; in a subagent or a headless run the comment is deleted and the constraint is reported `open`, with a `결정 필요:` line when headless
-- **Pass 1 — Deslop (3-lens fan-out)**: always spawns three parallel sub-agents — Lens A (AI cruft & dead code; comments are Pass 0's), Lens B (code reuse & duplication, unused imports, redundant vars), Lens C (clarity & efficiency, deep nesting, complex conditionals, hot-path perf wins). A resolution step then dedupes overlapping proposals, filters false positives, and applies the survivors.
-- **Models**: the three lenses run on Sonnet (they only propose; the main agent resolves), Pass 2 on the session's model
+- **Pass 1 — Deslop (3 lenses)**: reads the diff once per lens — Lens A (AI cruft & dead code; comments are Pass 0's), Lens B (code reuse & duplication, unused imports, redundant vars), Lens C (clarity & efficiency, deep nesting, complex conditionals, hot-path perf wins). A resolution step then dedupes overlapping proposals, filters false positives, and applies the survivors.
+- **Models**: Pass 1 and Pass 2 run on the session's model; only a large diff that falls into independent parts is split among parallel sub-agents, on Sonnet (they only propose)
 - **Pass 2 — Structural**: ambitious "code judo" pass — collapses single-caller helpers, removes premature abstractions, suggests file splits, flattens conditional growth. Small contained edits apply directly; anything large (file moves, public API renames, >~50 lines) surfaces via `AskUserQuestion` first.
 - **Verification**: after each pass, runs the lightest available correctness check (`tsc --noEmit`, focused tests) on touched files; reverts edits that break the check.
 - Passes 1 and 2 preserve behavior; surfaces real bugs to the user instead of silently patching them

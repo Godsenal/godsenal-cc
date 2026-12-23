@@ -70,8 +70,8 @@ import는 **복사**다 — ego 안에서 계정을 바꿔도 유저의 실제 C
 
 ## space 수명 (헤드리스 런)
 
-사람이 붙어 있지 않은 런이 연 space가 런이 끝난 뒤에도 남아, 다음 런이 그걸 "다른 작업이 쓰는 중"으로 보고
-멈췄다(ego_conflict, 2026-11-04 회고). 그래서:
+사람이 붙어 있지 않은 런이 연 space가 런이 끝난 뒤에도 남으면, 다음 런이 그걸 "다른 작업이 쓰는 중"으로 보고
+멈춘다(`ego_conflict`). 그래서:
 
 - **이름에 run id를 넣는다.** ``newTaskSpace(`${runId} <작업>`, profileId)``. run id는 `$GBASE_RUN_ID`다(gbase-run이 넣고,
   직접 띄운 런은 `~/.claude-runs/<run-id>/`의 디렉터리 이름을 봇이 넣는다). 봇의 space gate는 이 이름으로 런이 끝났는지 본다

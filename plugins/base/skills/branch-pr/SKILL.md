@@ -50,7 +50,7 @@ Risk is the caller's `Risk:` line. Without one, classify it by [pr-body.md](refe
 **위험도** <low / medium / high> (<the path or hazard that set it>) · <two-way / one-way> · <how to undo>
 
 ## Change outline
-<one numbered `###` heading per concern, at most four; under each a small table or diff and at most three one-sentence bullets saying why. Not a per-file changelog>
+<one numbered `###` heading per concern; under each a small table or diff and one-sentence bullets saying why. Not a per-file changelog>
 
 ## Evidence
 <before → after first; then the caller's `Verification:` lines, one `- [x]` each with what was observed>

@@ -42,7 +42,7 @@ On any route, a number (a baseline, a speedup, a regression) starts at `../princ
 
 A route that changed files ends with `Skill(skill: "gbase:go")`. An answer, a diagnosis, a plan file, or a prototype doesn't ship.
 
-**Nothing ships by hand.** No `git commit`, `git push`, `gh pr create`, or `gh pr merge` of your own, however small: a version bump, a one-line chore, a conflict fix, or a follow-up on a branch that already has a PR all go through `go`. In one week 9 of 51 PR runs shipped by hand and left no review, evidence, or settle record.
+**Nothing ships by hand.** No `git commit`, `git push`, `gh pr create`, or `gh pr merge` of your own, however small: a version bump, a one-line chore, a conflict fix, or a follow-up on a branch that already has a PR all go through `go`. A PR shipped by hand has no review, evidence, or settle record.
 
 Before calling it, write the route's surface verification as `behavior:` lines (`behavior: <feature> → pass (<evidence>)`, or `behavior: skip — <reason>` when the surface can't be reached); `go` reuses them.
 

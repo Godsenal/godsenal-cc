@@ -3,8 +3,8 @@
   "note": "limit = the ceiling check.py enforces now; target = where the route has to end up. Lower a limit whenever a route shrinks; raising one needs a reason in the PR. polish, review, compat-check, and unslop run in subagents (go, branch-pr, and monitor launch them), so their bodies are not in any route.",
   "routes": {
     "low": {
-      "target": 24790,
-      "limit": 24790,
+      "target": 24632,
+      "limit": 24632,
       "reads": [
         "plugins/base/skills/work/SKILL.md",
         "plugins/base/skills/go/SKILL.md",
@@ -14,8 +14,8 @@
       ]
     },
     "medium": {
-      "target": 35730,
-      "limit": 35730,
+      "target": 35527,
+      "limit": 35527,
       "extends": "low",
       "reads": [
         "plugins/base/skills/go/references/verify.md",
@@ -38,7 +38,7 @@
     },
     "headless": {
       "note": "an unattended run settles the PR instead of watching it; 1.80.0 added one sentence to orchestrated.md (9,414 → 9,703): the `환경 문제:` line a headless run reports its environment and harness problems on, which a run that never asks would not meet in headless.md",
-      "limit": 9705,
+      "limit": 9661,
       "reads": [
         "plugins/base/skills/go/references/orchestrated.md",
         "plugins/base/skills/monitor/references/settle.md",

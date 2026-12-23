@@ -26,7 +26,7 @@ Then decide where tasks come from:
 
 **Run the read method once** on a real key from the history before recording it, as the verify block does with its commands. Take the command's shape from the tool's own `--help` or the MCP tool's schema, not from memory, because a CLI's flags change between versions. Record `(ran <date>: ok)` or `(not run: <reason>)`, for example when the server needs a login only the user can do. Never run a write (comment, transition, assign, create) during setup.
 
-**No tool here reads the tracker** → the method line says that and names the kind of tool to connect (a CLI for that tracker, its MCP server), and stops there. Write no command for a tool this session doesn't have, not even its install or login, in the file, the preview, or a `결정 필요:` line: an unrun line gets run later as if it had been checked. A run once wrote "install `acli` and run `acli jira auth login`" from memory.
+**No tool here reads the tracker** → the method line says that and names the kind of tool to connect (a CLI for that tracker, its MCP server), and stops there. Write no command for a tool this session doesn't have, not even its install or login, in the file, the preview, or a `결정 필요:` line: an unrun line gets run later as if it had been checked.
 
 ## 2. Draft
 

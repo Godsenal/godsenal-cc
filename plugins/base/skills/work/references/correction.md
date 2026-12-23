@@ -9,4 +9,4 @@ Fix it, then give it the cheapest catch that holds, trying these in order:
 3. a journey in the repo's verify skill that an agent drives on the real app
 4. a written rule (a skill line, `REVIEW.md`), only for a judgment call none of the above can check
 
-Name the level you landed on and why a higher one didn't fit. `gbase:correct` does this for a whole class of mistakes; across 453 runs it never ran on its own, so a correction handled in `work` otherwise ends as one more line of text.
+Name the level you landed on and why a higher one didn't fit. `gbase:correct` does this for a whole class of mistakes; it doesn't run on its own, so a correction handled in `work` otherwise ends as one more line of text.
