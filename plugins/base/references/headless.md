@@ -13,11 +13,11 @@ A check-in ("continue?", "does this look right?") isn't a question here — cont
 
 ## Irreversible steps stay closed
 
-Merging, deploying (including a merge or push that triggers a deploy), force-pushing, rewriting pushed history, deleting data, publishing or store submission, paying, messaging people, committing a secret, and ticking a box the run has no evidence for (약관·법적 동의, 대표자·본인 확인 체크, 사실 진술 체크박스) are never taken on a recommendation or on an `AGENT_ASK_CMD` answer; task runs had decided the same box differently from one run to the next (2026-11-04 retro). The step is not done; it gets a `결정 필요:` line saying what a person would do. A step the invocation itself requested (`--merge`) still runs when the skill's own conditions hold without asking — a gate that would ask means the step is not done.
+Merging, deploying (including a merge or push that triggers a deploy), force-pushing, rewriting pushed history, deleting data, publishing or store submission, paying, messaging people, committing a secret, and ticking a box the run has no evidence for (약관·법적 동의, 대표자·본인 확인 체크, 사실 진술 체크박스) are never taken on a recommendation or on an `AGENT_ASK_CMD` answer: runs decide the same box differently from one to the next. The step is not done; it gets a `결정 필요:` line saying what a person would do. A step the invocation itself requested (`--merge`) still runs when the skill's own conditions hold without asking — a gate that would ask means the step is not done.
 
 ## End when the work ends
 
-Don't schedule a wakeup, cron, or `sleep` as a fallback for a background agent or check — wait on the result itself (the agent's completion notice, or a foreground poll that returns within 5 minutes). Once the final report is written, stop. A fallback wakeup kept one finished run open 18 more minutes, and the caller waits on the process, not the report; another one ended the run on an empty turn that buried its `ship:` line. `scripts/gbase-run` runs with `--disallowedTools ScheduleWakeup,CronCreate`; a caller of its own should too.
+Don't schedule a wakeup, cron, or `sleep` as a fallback for a background agent or check — wait on the result itself (the agent's completion notice, or a foreground poll that returns within 5 minutes). Once the final report is written, stop. A fallback wakeup keeps a finished run open, and the caller waits on the process, not the report; it can also end the run on an empty turn that buries the `ship:` line. `scripts/gbase-run` runs with `--disallowedTools ScheduleWakeup,CronCreate`; a caller of its own should too.
 
 ## `AGENT_ASK_CMD`
 
@@ -42,9 +42,9 @@ One line per decision, at the end of the final report, each starting at column 0
 결정 필요: <되돌리기 어려운 단계> → 하지 않음 (추천: <추천한 것>; 사람이 할 일: <…>)
 ```
 
-Each line stands alone: a bot that greps only these lines has to be able to ask the person from it. Name the thing in the line (the flag, the file, the PR number) instead of pointing at the report — no `위 2건`, `아래`, `이 PR의 2건`; two decisions are two lines. A line that only pointed back ("위 2건을 확인해 주세요", no options) reached no one.
+Each line stands alone: a bot that greps only these lines has to be able to ask the person from it. Name the thing in the line (the flag, the file, the PR number) instead of pointing at the report — no `위 2건`, `아래`, `이 PR의 2건`; two decisions are two lines. A line that only points back ("위 2건을 확인해 주세요", no options) can't be answered.
 
-A step the caller put out of scope or forbade (push, PR, deploy: "do not push", "Out of scope: push/PR") gets no `결정 필요:` line; a `ship: skip — <reason>` line (or the usual `ship: local …`) says it wasn't done. Asking about it anyway made a decision the bot had to drop as noise.
+A step the caller put out of scope or forbade (push, PR, deploy: "do not push", "Out of scope: push/PR") gets no `결정 필요:` line; a `ship: skip — <reason>` line (or the usual `ship: local …`) says it wasn't done. Asking about it makes a decision the bot has to drop as noise.
 
 `→` is followed by what this run actually applied; `추천:` is what the skill would pick with a person present, even when it equals the applied default. A caller parses these parts, so keep the order, the `; ` between them, and the ` / ` between options, and keep the reasoning out of the line — put it in the report above.
 

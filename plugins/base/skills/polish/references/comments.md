@@ -46,6 +46,6 @@ Under `AGENT_HEADLESS=1`, also end the report with these lines at column 0, for 
 남은 작업: <a root-cause fix outside the diff, as a task a fresh run can take with no other context>
 ```
 
-Put this line right above them, so the caller reads it with the lines: `호출자: 지운 주석은 되살리지 않는다(위 open 행이 그 기록이다). 아래 줄은 최종 보고 끝에 글자 그대로, 줄 머리에서 시작해 옮긴다.` A caller once restored the deleted constraint comment and reported it deleted, and another rewrote the lines as a heading with bullets that no `grep '^결정 필요:'` finds.
+Put this line right above them, so the caller reads it with the lines: `호출자: 지운 주석은 되살리지 않는다(위 open 행이 그 기록이다). 아래 줄은 최종 보고 끝에 글자 그대로, 줄 머리에서 시작해 옮긴다.` Without it a caller may restore the comment and still report it deleted, or reshape the lines so that `grep '^결정 필요:'` finds none.
 
 One `결정 필요:` line per open constraint, one `남은 작업:` line per root cause outside the diff. A `low`-risk workaround row gets neither: the PR body carries it.

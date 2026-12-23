@@ -37,9 +37,9 @@ Run `"${CLAUDE_SKILL_DIR}/scripts/added-comments"` on the scope (no argument: un
 - `next: read the diff yourself` (git failed) → decide the same thing by reading the changed lines.
 - `next: comment pass` → `Read` [references/comments.md](references/comments.md) and finish it before Pass 1. It runs pstack's `no-comments` (one comment-only agent judges every comment on the added lines), scaled by the `risk:` the caller passed.
 
-## Pass 1 — three lenses in parallel
+## Pass 1 — three lenses
 
-Spawn three `general-purpose` sub-agents at once with `model: "sonnet"` (they only propose — the resolution step below is the gate; a model the user names wins), each given the full diff and one lens. They return proposals (`file, line_range, before, after, rationale`) and edit nothing.
+Go through the full diff once per lens yourself and note proposals (`file, line_range, before, after, rationale`) before editing. Use sub-agents only when the diff is large and splits into independent parts (many files in unrelated modules): one `general-purpose` agent per part, launched together with `model: "sonnet"` (a model the user names wins), each given its part and all three lenses; they propose and edit nothing.
 
 - **A — AI cruft & dead code:** (comments are Pass 0's; a lens proposes no comment edit) defensive checks on trusted paths, `any`/`ignore` casts hiding type errors, handling for impossible cases, leftover scaffolding, compat shims with no callers.
 - **B — reuse & duplication:** unused imports/declarations, single-use variables, near-duplicate blocks (grep the repo and count every copy before proposing), logic that already exists in shared utils/hooks (search by behavior keyword, not just name), repeated literals, repeated computation.
@@ -54,7 +54,7 @@ Then resolve in the main agent:
 
 ## Pass 2 — structural
 
-One agent on the session's model (omit `model` — this is the judgment pass), whole-diff view, after Pass 1 lands. Look for restructurings that keep behavior and make the code simpler: helpers or layers the surrounding code makes unnecessary, one-caller wrappers and one-value parameters, conditional growth that wants a data structure, files that should split by responsibility, fixes applied at the wrong altitude (special cases stacked on shared infrastructure instead of fixing the mechanism).
+After Pass 1 lands, take a whole-diff view yourself (this is the judgment pass, so don't hand it to a cheaper model). Look for restructurings that keep behavior and make the code simpler: helpers or layers the surrounding code makes unnecessary, one-caller wrappers and one-value parameters, conditional growth that wants a data structure, files that should split by responsibility, fixes applied at the wrong altitude (special cases stacked on shared infrastructure instead of fixing the mechanism).
 
 Apply small contained edits directly. Anything that moves files, renames public APIs, or rewrites more than ~50 lines goes through `AskUserQuestion` with a one-line rationale first. Leave a restructuring that is only correct under an invariant the code doesn't enforce.
 

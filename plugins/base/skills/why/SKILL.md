@@ -10,11 +10,7 @@ allowed-tools: Read Glob Grep Bash Agent
 
 ## 출력 언어
 
-사용자에게 보이는 텍스트는 **한국어**로 쓴다 — 진행 보고, 요약, 리포트 표의 설명 칸, 집계/tally 라인, `AskUserQuestion`의 질문·헤더·옵션·설명까지 전부. 하위 에이전트를 띄울 때도, 결과가 사용자에게 그대로 노출되는 텍스트는 한국어로 돌려달라고 프롬프트에 적는다.
-
-영어 그대로 두는 것: 코드·식별자·파일 경로·명령어·스킬/툴 이름, 고정 라벨과 상태 키워드(`critical`/`high`/`medium`/`low`, `PASS`/`FAIL`, `✅`/`⚠️`), 그리고 커밋 메시지·브랜치 이름 — 이건 레포의 기존 관례(`git log`)를 따른다. PR 제목·본문은 기본 **한국어**로 쓴다 — 섹션 제목 같은 템플릿 라벨은 영어로 두고, 레포가 분명히 다른 언어로 PR을 써 왔거나(예: 영어 오픈소스) 사용자가 요청하면 그 언어를 따른다. 신뢰도 라벨(Direct/Supported/Inferred/Speculative/Unknown)은 영어로 둔다.
-
-사용자가 다른 언어로 요청하면 그 언어를 따른다.
+사용자에게 보이는 글은 **한국어**로 쓰고, 코드·명령·상태 라벨·커밋·브랜치는 레포 관례를 따른다. 세부: [output-language.md](../../references/output-language.md). 신뢰도 라벨(Direct/Supported/Inferred/Speculative/Unknown)은 영어로 둔다.
 
 ## Posture
 
@@ -32,11 +28,13 @@ Build the seed context before spawning: paths and line ranges, key symbols, `git
 
 Sub-agents can't resolve this skill's relative `references/` paths from the target repo, so read each template yourself and paste its text into the prompt. That includes `epistemics.md` for the synthesizer — its template says to read it, which only works if you pasted it.
 
-**Default to the full investigation** — a complete coverage map, not a minimal one. Map the connected MCP tools (`mcp__<server>__*`) to the seven categories in `references/source-playbook.md`: source control (always — git and `gh`), issue tracker, long-form docs, team chat, observability, error tracking, analytics. PostHog covers both error tracking and analytics; a server that fits two categories goes under its primary evidence. A server that's configured but failed to connect is a gap, not a skip.
+**Match the investigation to the question.** Search source control, plus every category the anchor or the question points to (a ticket key, a linked doc, an incident, a metric); a defensive target (null checks, retries, timeouts, rate limits, flags, OOM guards) also points to team chat, error tracking, and observability. When neither points past source control (a commit or PR alone doesn't), search them all. Map the connected MCP tools (`mcp__<server>__*`) to the seven categories in `references/source-playbook.md`: source control (always — git and `gh`), issue tracker, long-form docs, team chat, observability, error tracking, analytics. PostHog covers both error tracking and analytics; a server that fits two categories goes under its primary evidence. A server that's configured but failed to connect is a gap, not a skip.
 
-Spawn one investigator per category with a matching source, all in one message, each owning exactly one source: `subagent_type: "general-purpose"` (MCP access needs it), `model: "sonnet"`. Each prompt is `references/investigator-prompt.md` filled in, plus that category's `references/sources/<source>.md` (adapt the closest one for a different MCP), plus `references/sources/incident-postmortem.md` when the target looks defensive (null checks, retries, timeouts, rate limits, flags, OOM guards), plus the anchor and the question.
+Spawn one investigator per category you chose that has a matching source, all in one message, each owning exactly one source: `subagent_type: "general-purpose"` (MCP access needs it), `model: "sonnet"`. Each prompt is `references/investigator-prompt.md` filled in, plus that category's `references/sources/<source>.md` (adapt the closest one for a different MCP), plus `references/sources/incident-postmortem.md` when the target is defensive, plus the anchor and the question.
 
-Skip a category only with a written reason that goes in Sources Consulted: no matching source connected, or provably irrelevant (e.g. error tracking for a build-time script).
+Skip a category only with a written reason that goes in Sources Consulted: no matching source connected, or the anchor or question points to other categories and not to this one (e.g. error tracking for a build-time script).
+
+Investigators don't follow links into another source. When they return, launch one more for each connected category not yet searched that an Additional Lead names, before synthesizing.
 
 ## 4. Synthesize
 
