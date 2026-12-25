@@ -3,12 +3,14 @@
 
   ship-prep start [--local]             unwrap pause commits, back up the tree, report branch/files/conventions/compat
   ship-prep check <draft> [--local]     check a PR draft (line 1 title, line 2 empty, line 3 on the body)
-  ship-prep preview <draft> [--partial] [--write [--reviewed]]
+  ship-prep preview <draft> [--partial] [--base <branch>] [--write [--reviewed]]
                                         print what a preview of the committed, unpushed change needs
                                         --write: save the preview text on stdin and record HEAD as the commit that was shown
                                         --reviewed: gbase:go's review and checks ran for it, so a later go skips them
-  ship-prep open <draft> [--draft] [--partial] [--remote <name>] [--no-preview]
+  ship-prep open <draft> [--draft] [--partial] [--base <branch>] [--remote <name>] [--no-preview]
                                         check, push the branch, open the PR, print `pr: <url>`
+                                        --base: the PR's base, over the branch's `gh-merge-base` git config, the environment file's
+                                        `Base branch:`, and the default branch; `preview` takes the same one
                                         --partial: tracked files were left uncommitted on purpose (a secret, unrelated WIP)
                                         --no-preview: the request itself asked for the PR, so the preview setting yields
   ship-prep assets <file>...            upload images to the gbase-assets branch, print their embed lines
@@ -67,6 +69,8 @@ PREVIEW_SETTING = r"^[\s>*_-]*`?before the PR[`*_]*\s*[:：][\s`*_]*preview\b"
 POLICY_DOC = Path(__file__).resolve().parents[1] / "references" / "review-policy.md"
 SIGNOFF_SETTING = r"^[\s>*_-]*`?commit sign[- ]?off[`*_]*\s*[:：][\s`*_]*on\b"
 LIST_SETTING = r"^[\s>*_-]*`?{key}[`*_]*\s*[:：][ \t`*_]*(\S.*)$"
+BASE_KEY = r"^[\s>*_-]*`?base branch[`*_]*\s*[:：]"
+BRANCH_THEN_NOTE = r"([^\s`,;(]+)(?:`|\s*$|\s*[,;(]|\s+[—–→-])"
 REVIEWER = r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(/[A-Za-z0-9][A-Za-z0-9_.-]*)?"  # a GitHub login, or org/team
 
 
@@ -156,6 +160,94 @@ def default_base():
             if git_ok("rev-parse", "--verify", "-q", prefix + name):
                 return name, prefix + name
     return None, None
+
+
+def base_setting():
+    """(branch, problem) from the environment file's `Base branch:` line: ('', '') without one, a problem when it names no single branch."""
+    conv, text = environment_text()
+    if not text or not re.search(BASE_KEY, text, re.I | re.M):
+        return "", ""
+    m = re.search(LIST_SETTING.format(key="base branch"), text, re.I | re.M)
+    value = m.group(1).strip() if m else ""
+    word = re.match(BRANCH_THEN_NOTE, value)
+    name = re.sub(r"^(refs/heads/|origin/)", "", word.group(1).rstrip(".*_")) if word else ""
+    if name.lower() in ("none", "off", "-", "없음"):
+        return "", ""
+    if not name or not git_ok("check-ref-format", "--branch", name):
+        return "", f"the `Base branch:` line of {conv} names no single branch ({value[:80] or 'empty'})"
+    return name, ""
+
+
+def base_choice(asked=""):
+    """(branch, what names it, problem): --base, then gh's own `branch.<name>.gh-merge-base`, then the environment file's line.
+    ('', '', '') leaves it to the default branch."""
+    if asked:
+        return asked, "--base", ""
+    key = f"branch.{git('branch', '--show-current')}.gh-merge-base"
+    configured = git("config", "--get", key, check=False)
+    if configured:
+        return configured, f"git config {key}", ""
+    name, problem = base_setting()
+    return name, environment_file() if name else "", problem
+
+
+def pr_base(asked=""):
+    """(the PR's base branch, the ref to diff against, whether that ref only stands in for a base not fetched here)."""
+    default, ref = default_base()
+    name = base_choice(asked)[0]
+    if not name:
+        return default, ref, False
+    for candidate in (f"origin/{name}", name):
+        if git_ok("rev-parse", "--verify", "-q", candidate):
+            return name, candidate, False
+    return name, ref, True
+
+
+def stand_in(target, base, again):
+    return (f"{target} isn't fetched here, so the ranges below are against {base}: "
+            f"`git fetch origin +refs/heads/{target}:refs/remotes/origin/{target}` and run {again} again")
+
+
+def needs_own_branch(branch, default, target, asked):
+    """Naming the base is what makes the default branch a head: a release PR (develop → main)."""
+    return not branch or branch in ((asked,) if asked else (default, target))
+
+
+def no_remote_has(name):
+    """True only when every remote answered and none has the branch: the PR may go to any of them, and one that can't be asked may have it."""
+    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
+    remotes = sorted(git("remote").split(), key=lambda r: r != "origin")
+    return bool(remotes) and all(  # 2 is ls-remote's code for no match
+        run(["git", "ls-remote", "--exit-code", "--heads", r, f"refs/heads/{name}"], check=False, env=env).returncode == 2 for r in remotes)
+
+
+def repo_of(url):
+    """owner/repo of a remote's address, '' for a local path or anything else."""
+    m = re.search(r"^(?:[a-z+]+://(?:[^/@]+@)?[^/]+/|(?:[^/@]+@)?[^/:]+:)([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    return m.group(1) if m and not url.startswith("file:") else ""
+
+
+def repo_view(*args):
+    view = run(["gh", "repo", "view", *args, "--json", "nameWithOwner,defaultBranchRef,isInOrganization"], check=False)
+    try:
+        found = json.loads(view.stdout) if view.returncode == 0 else {}
+    except ValueError:
+        found = {}
+    return found if isinstance(found, dict) else {}
+
+
+def pr_head(branch, remote, target):
+    """The `--head` value: `owner:branch` when the push goes to another owner's repo (a fork) than the PR's, and '' when that owner is an
+    organization, which gh doesn't support there: it then finds the branch by its upstream."""
+    pushed = repo_of(git("config", "--get", f"remote.{remote}.pushurl", check=False) or git("config", "--get", f"remote.{remote}.url", check=False))
+    owner = target.split("/")[0].lower()
+    if not pushed or not owner or pushed.split("/")[0].lower() == owner:
+        return branch
+    fork = repo_view(pushed)
+    real = fork.get("nameWithOwner") or pushed  # a renamed owner's old address still works: ask who it is now
+    if real.split("/")[0].lower() == owner:
+        return branch
+    return "" if fork.get("isInOrganization") else f"{real.split('/')[0]}:{branch}"
 
 
 def unwrap_pause():
@@ -422,10 +514,10 @@ def forget_preview(branch):
         path, _ = recorded_preview(branch)
 
 
-def changed_since(state, entries, draft=None):
+def changed_since(state, entries, draft=None, base=None):
     """What differs from what the person was shown; [] means a PR opened now is the one they read. The one rule
     `start` and `open` both use: the commit, the tree (but for what was left out or untracked then), the draft,
-    and that the preview file is still there."""
+    that the preview file is still there, and, for `open`, the base (a record from before bases were kept has none)."""
     shown, head = state["head"], git("rev-parse", "HEAD")
     changed = []
     if shown != head:
@@ -439,6 +531,8 @@ def changed_since(state, entries, draft=None):
         changed.append(f"the PR draft ({draft or state.get('draft')})")
     if not Path(state.get("preview") or "").is_file():
         changed.append("the preview file is missing")
+    if base and state.get("base") and state["base"] != base:
+        changed.append(f"the PR's base ({state['base']} → {base})")
     return changed
 
 
@@ -449,8 +543,10 @@ def preview_line(branch, entries):
         shown, draft, file = state["head"], state.get("draft"), state.get("preview")
         changed = changed_since(state, entries)
         if not changed:
+            shown_base = state.get("base")
+            other = f"; it was shown for the base {shown_base}: open it with `--base {shown_base}`" if shown_base and shown_base != pr_base()[0] else ""
             return "prepared", (f"preview: prepared — {branch} @{shown[:7]} is what {file} describes (draft {draft}) and nothing changed since: "
-                                f"run no review or check again, show that preview again and ask (\"Asking\" in {PREVIEW_DOC})")
+                                f"run no review or check again, show that preview again and ask (\"Asking\" in {PREVIEW_DOC}){other}")
         return "changed", (f"preview: changed — since the preview of @{shown[:7]}: {', '.join(changed[:20])}; re-check only these, commit them, "
                            f"update the draft {draft}, and run `ship-prep preview` again (\"After a change\" in {PREVIEW_DOC})")
     conv, _ = preview_setting()
@@ -475,7 +571,9 @@ def cmd_start(args):
     notes = unwrap_pause()
     for note in notes:
         out += ["pause note (use it for the PR's Why):"] + [f"  {l}" for l in note.splitlines() if l.strip()]
-    default, base = default_base()
+    default, default_ref = default_base()
+    target, base, unfetched = pr_base()
+    _, base_from, problem = base_choice()
     branch = git("branch", "--show-current") or "(detached)"
     entries = status_paths()
     ahead = int(git("rev-list", "--count", f"{base}..HEAD")) if base else 0
@@ -485,6 +583,11 @@ def cmd_start(args):
         raise Stop(3, "nothing to ship: clean tree and no commits ahead of the base")
 
     out.append(f"branch: {branch} (default {default or 'unknown'}; base {base or 'unknown'}; {ahead} commits ahead)")
+    if target != default:
+        out.append(f"base: {target} — the PR's base, from {base_from}; another one goes to `open --base <branch>` (and `preview --base`)"
+                   + (f". {stand_in(target, base, 'start')}" if unfetched else ""))
+    if problem:
+        out.append(f"note: {problem} — `ship-prep open` will ask for `--base <branch>`")
     if entries:
         ref, stat = backup()
         out.append(f"backup: {ref} — {stat}")
@@ -509,16 +612,16 @@ def cmd_start(args):
             open_pr = json.loads(view.stdout)
     if branch == "(detached)":
         ask.append("ask: detached HEAD — which branch should carry this change?")
-    elif branch == default:
-        out.append("branch plan: on the default branch — create one, named by the repo's rule (conventions.md); "
+    elif branch in (default, target):
+        out.append(f"branch plan: on the {'default' if branch == default else 'base'} branch — create one, named by the repo's rule (conventions.md); "
                    "with no rule, `feat/` `fix/` `refactor/` `docs/` `chore/` + slug")
     elif open_pr:
         out.append(f"branch plan: commit here; pushing updates the open PR {open_pr['url']}")
     elif ahead and entries and not local and not recorded_preview(branch)[1]:
-        ask.append(f"ask: {branch} already has {ahead} commits of its own and no open PR — new branch off {default}, or keep committing here?")
+        ask.append(f"ask: {branch} already has {ahead} commits of its own and no open PR — new branch off {target}, or keep committing here?")
     else:
         out.append("branch plan: commit on this branch")
-    if not local and branch not in (default, "(detached)") and not open_pr \
+    if not local and branch not in (default, target, "(detached)") and not open_pr \
             and git_ok("rev-parse", "--verify", "-q", f"origin/{branch}") and not git_ok("merge-base", "--is-ancestor", f"origin/{branch}", "HEAD"):
         ask.append(f"ask: origin/{branch} already exists with commits this branch doesn't have, and has no open PR — another name, or build on it?")
     if not local:
@@ -547,7 +650,7 @@ def cmd_start(args):
                    "no reviewer is requested; say so in the report")
     if local:  # the caller opens the PR, so it is the one that asks for these: they go in the report as they are
         out += [f"{k}: {', '.join(policy[k])}" for k in ("reviewers", "labels") if policy.get(k)]
-    if line := approvals_line(base, entries):
+    if line := approvals_line(default_ref, entries):
         out.append(line)
     if gpgsign():
         out.append("signing: commit.gpgsign is on — a commit that fails to sign stops the run; never `--no-gpg-sign`")
@@ -653,7 +756,7 @@ def cmd_check(args):
     paths = [a for a in args if not a.startswith("--")]
     if len(paths) != 1:
         raise Stop(1, "usage: ship-prep check <draft> [--local]")
-    policy, base = review_policy(), default_base()[1]
+    policy, base = review_policy(), pr_base()[1]
     errors, warnings = draft_problems(read_draft(paths[0]), local)
     errors += commit_problems(policy, base)  # the one check a local run makes: its caller pushes what this passes
     out = [f"warn: {w}" for w in warnings] + [f"error: {e}" for e in errors]
@@ -671,10 +774,25 @@ def uncommitted(entries, args, what):
         print("note: left out on purpose (--partial) — say so in the report: " + ", ".join(tracked[:10]))
 
 
+def named_values(args, flags):
+    """(the other arguments, {flag: its value})."""
+    args, given = list(args), {}
+    for flag in flags:
+        if flag in args:
+            i = args.index(flag)
+            if i + 1 >= len(args) or args[i + 1].startswith("--"):
+                raise Stop(1, f"error: {flag} needs a name")
+            given[flag] = args[i + 1]
+            del args[i:i + 2]
+    return args, given
+
+
 def cmd_preview(args):
+    args, given = named_values(args, ("--base",))
+    asked_base = given.get("--base", "")
     paths = [a for a in args if not a.startswith("--")]
     if len(paths) != 1:
-        raise Stop(1, "usage: ship-prep preview <draft> [--partial] [--write [--reviewed] < preview text]")
+        raise Stop(1, "usage: ship-prep preview <draft> [--partial] [--base <branch>] [--write [--reviewed] < preview text]")
     if "--reviewed" in args and "--write" not in args:
         raise Stop(1, "error: --reviewed goes with --write: it marks the commit that call records, and this call records nothing")
     text = sys.stdin.read() if "--write" in args else None
@@ -682,7 +800,10 @@ def cmd_preview(args):
         raise Stop(1, "error: --write saves the preview text it reads on stdin, and stdin was empty")
     lines = read_draft(paths[0])
     policy = review_policy()
-    default, base = default_base()
+    default, _ = default_base()
+    target, base, unfetched = pr_base(asked_base)
+    if problem := base_choice(asked_base)[2]:
+        raise Stop(1, [f"error: {problem}", "next: read the line and run preview again with `--base <branch>`, and `open` with the same one"])
     errors = draft_problems(lines, local=True)[0] + commit_problems(policy, base)
     if errors:
         raise Stop(1, [f"error: {e}" for e in errors] + ["next: fix the draft and run preview again"])
@@ -692,7 +813,7 @@ def cmd_preview(args):
     if not base:
         raise Stop(1, ["error: can't tell which branch the PR goes to — no origin/HEAD, main, or master here",
                        "next: `git remote set-head origin -a` (or fetch the default branch), then run preview again"])
-    if not branch or branch == default:
+    if needs_own_branch(branch, default, target, asked_base):
         raise Stop(1, f"error: on {branch or 'a detached HEAD'} — the change needs its own branch before it is previewed")
     ahead = int(git("rev-list", "--count", f"{base}..HEAD"))
     if not ahead:
@@ -711,13 +832,14 @@ def cmd_preview(args):
         file.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
         forget_preview(branch)
         state = {"reviewed": "--reviewed" in args, "preview": str(file), "branch": branch, "head": head, "draft": paths[0],
-                 "draft_digest": draft_digest(paths[0]),
+                 "draft_digest": draft_digest(paths[0]), "base": target,
                  "left_out": [path for code, path in entries if code != "??"], "untracked": [path for code, path in entries if code == "??"]}
         (folder / f"preview-{head}.json").write_text(json.dumps(state, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"saved: {len(text.splitlines())} lines, and @{head[:7]} recorded as the commit that was shown — print the same text "
               "in the reply, then ask; headless, report the three lines above and stop")
         return 0
     print(f"title: {lines[0].strip()}")
+    print(f"base: {target}" + (f" — {stand_in(target, base, 'preview')}" if unfetched else ""))
     print(f"commits ({base}..HEAD):")
     print("\n".join(f"  {l}" for l in git("log", "--reverse", "--format=%h %s", f"{base}..HEAD").splitlines()))
     print(f"files ({base}...HEAD, added/removed lines):")
@@ -730,21 +852,19 @@ def cmd_preview(args):
 
 
 def cmd_open(args):
-    args = list(args)
-    remote = "origin"
-    if "--remote" in args:
-        i = args.index("--remote")
-        if i + 1 >= len(args):
-            raise Stop(1, "error: --remote needs a name")
-        remote = args[i + 1]
-        del args[i:i + 2]
+    args, given = named_values(args, VALUE_FLAGS)
+    remote, asked_base = given.get("--remote", "origin"), given.get("--base", "")
     draft = "--draft" in args
     paths = [a for a in args if not a.startswith("--")]
     if len(paths) != 1:
-        raise Stop(1, "usage: ship-prep open <draft> [--draft] [--partial] [--remote <name>] [--no-preview]")
+        raise Stop(1, "usage: ship-prep open <draft> [--draft] [--partial] [--base <branch>] [--remote <name>] [--no-preview]")
     lines = read_draft(paths[0])
     policy = review_policy()
-    default, base = default_base()
+    default, _ = default_base()
+    target, base, _ = pr_base(asked_base)
+    named, base_from, problem = base_choice(asked_base)
+    if problem:
+        raise Stop(1, [f"error: {problem} — nothing was pushed", "next: read the line and run open again with `--base <branch>`"])
     errors = draft_problems(lines)[0] + commit_problems(policy, base)
     if errors:
         raise Stop(1, [f"error: {e}" for e in errors] + ["next: fix what it says and run open again; nothing was pushed"])
@@ -753,9 +873,19 @@ def cmd_open(args):
     if entries:  # untracked leftovers (caches, scratch files) don't block; deleting them to get past a gate would be worse
         print("note: untracked files stay out of the PR — say so in the report: " + ", ".join(path for _, path in entries[:10]))
     branch = git("branch", "--show-current")
-    if not branch or branch == default:
+    if needs_own_branch(branch, default, target, asked_base):
         raise Stop(1, f"error: on {branch or 'a detached HEAD'} — a PR needs its own branch")
-    preview_gate(branch, entries, paths[0], args)
+    if branch in (default, base_setting()[0]):  # a release PR's head takes other PRs: pushing to it would skip theirs
+        there = git("ls-remote", remote, f"refs/heads/{branch}", check=False).split("\t")[0]
+        if there and there != git("rev-parse", "HEAD"):
+            raise Stop(1, [f"error: {branch} here is not what {remote} has, and opening this PR would push straight to it — nothing was pushed",
+                           f"next: open the PR from {branch} as it is on {remote}; a commit it lacks goes there by its own PR"])
+    preview_gate(branch, entries, paths[0], args, target)
+    if named and base_from == environment_file() and no_remote_has(named):
+        view = run(["gh", "pr", "view", "--json", "state"], check=False)
+        if view.returncode or json.loads(view.stdout).get("state") != "OPEN":
+            raise Stop(1, [f"error: the `Base branch:` line of {base_from} names {named}, and no remote here has that branch — nothing was pushed",
+                           "next: run open again with `--base <branch>`; the file may cover repos that have no such branch, so say so in the report"])
     push = run(["git", "push", "-u", remote, "HEAD"], check=False)
     if push.returncode:
         raise Stop(1, ["error: push failed — not retried, nothing forced", push.stderr.strip(), "next: git status; say what blocked the push"])
@@ -768,7 +898,12 @@ def cmd_open(args):
         forget_preview(branch)
         write_back_line(already_open=True)
         return 0
-    base_args = ["gh", "pr", "create", "--title", lines[0].strip(), "--body-file", "-"] + (["--draft"] if draft else [])
+    # both named: gh looks for the branch among the fetched refs (none under a main-only refspec) and takes the default branch as the base
+    repo = repo_view()
+    target = named or (repo.get("defaultBranchRef") or {}).get("name") or target
+    head_args = ["--head", pr_head(branch, remote, repo.get("nameWithOwner") or "")]
+    base_args = (["gh", "pr", "create", "--title", lines[0].strip(), "--body-file", "-"] + (["--draft"] if draft else [])
+                 + (head_args if head_args[1] else []) + (["--base", target] if target else []))
     asked = [a for k, flag in (("reviewers", "--reviewer"), ("labels", "--label")) for v in policy.get(k, []) for a in (flag, v)]
     create = run(base_args + asked, check=False, input="\n".join(lines[2:]))
     if create.returncode and asked:  # a login that left, the author, a label not made yet: the PR opens without them, and the report says so
@@ -796,7 +931,7 @@ def cmd_open(args):
     return 0
 
 
-def preview_gate(branch, entries, draft, args):
+def preview_gate(branch, entries, draft, args, base):
     """Where a preview is asked for (the environment file's line, or one already recorded for this branch), the PR
     opens only as the person was shown it. The request can waive that (--no-preview); an open PR already has."""
     if "--no-preview" in args:
@@ -805,7 +940,7 @@ def preview_gate(branch, entries, draft, args):
     _, state = recorded_preview(branch)
     if not (conv or unreadable or state):
         return
-    changed = changed_since(state, entries, draft) if state else None
+    changed = changed_since(state, entries, draft, base) if state else None
     if state and not changed:
         return
     view = run(["gh", "pr", "view", "--json", "state"], check=False)
@@ -814,7 +949,8 @@ def preview_gate(branch, entries, draft, args):
     if state:
         raise Stop(1, [f"error: what would open is not what the preview of @{state['head'][:7]} showed — changed since: "
                        f"{', '.join(changed[:10])}; nothing pushed",
-                       f"next: run `ship-prep preview <draft>` again and show the new preview before opening ({PREVIEW_DOC})"])
+                       f"next: run `ship-prep preview <draft>` again (with the `--base` that open gets, when it gets one) and show the new "
+                       f"preview before opening ({PREVIEW_DOC})"])
     if unreadable:
         raise Stop(1, [f"error: the environment file {unreadable} can't be read, so whether its owner reads a preview before the PR "
                        "is unknown — nothing pushed",
@@ -850,6 +986,7 @@ def cmd_assets(args):
     return 0
 
 
+VALUE_FLAGS = ("--remote", "--base")
 COMMANDS = {"start": cmd_start, "check": cmd_check, "preview": cmd_preview, "open": cmd_open, "assets": cmd_assets}
 
 
@@ -859,7 +996,7 @@ def main(argv):
         return 1
     try:
         # git prints paths from the repo root and scopes `ls-files` to the cwd: from a subdirectory both would go quietly wrong
-        args = [a if a.startswith("--") or i and argv[i] == "--remote" else os.path.abspath(os.path.expanduser(a)) for i, a in enumerate(argv[1:])]
+        args = [a if a.startswith("--") or i and argv[i] in VALUE_FLAGS else os.path.abspath(os.path.expanduser(a)) for i, a in enumerate(argv[1:])]
         os.chdir(git("rev-parse", "--show-toplevel"))
         return COMMANDS[argv[0]](args)
     except Stop as s:

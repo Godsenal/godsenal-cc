@@ -75,6 +75,6 @@ The body before `## Change outline` fits on one screen; every cell and bullet is
 "${CLAUDE_SKILL_DIR}/scripts/ship-prep" open <draft>     # --draft when the user or gbase:go passed it
 ```
 
-It checks the draft (fix what it reports, rerun), pushes the branch, opens the PR, and prints `pr: <url>`. `--partial` and `--remote <name>` are for the cases its `ask:` and `error:` lines name. Put that line in the final report at column 0 ([format](../../references/orchestrator.md#report-lines)): a headless caller greps it.
+It checks the draft (fix what it reports, rerun), pushes the branch, opens the PR, and prints `pr: <url>`. `--partial`, `--base <branch>`, and `--remote <name>` are for what its `ask:` and `error:` lines name. Put that line in the final report at column 0 ([format](../../references/orchestrator.md#report-lines)): a headless caller greps it.
 
 Leave the backup ref in place and say so in one line, with the script's `remove:` command.

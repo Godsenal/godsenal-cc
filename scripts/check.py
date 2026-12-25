@@ -55,12 +55,15 @@ SETTLE = "plugins/base/skills/monitor/references/settle.md"
 MERGE = "plugins/base/skills/monitor/references/merge.md"
 CONFLICTS = "plugins/base/skills/monitor/references/conflicts.md"
 COMMENTS = "plugins/base/skills/monitor/references/comments.md"
+MERGE_SCOPE = "plugins/base/skills/monitor/references/merge-scope.md"
 HELD_REPLIES = "plugins/base/skills/monitor/references/held-replies.md"
 PR_STATUS = "plugins/base/skills/monitor/scripts/pr-status"
 ORCHESTRATOR = "plugins/base/references/orchestrator.md"
 HEADLESS = "plugins/base/references/headless.md"
 HARNESS = "plugins/base/references/harness.md"
 SESSION_HOOK = "plugins/base/hooks/session-start.md"
+PR_GUARD = "plugins/base/hooks/pr-create-guard.py"
+EGO_PROFILE = skill("ego-profile")
 FACTORY = "plugins/base/.claude-plugin/factory.json"
 POLISH_COMMENTS = "plugins/base/skills/polish/references/comments.md"  # polish's Pass 0: pstack's no-comments, read by path
 ADDED_COMMENTS = "plugins/base/skills/polish/scripts/added-comments"
@@ -71,7 +74,7 @@ CONVENTIONS = "plugins/base/references/conventions.md"
 ENVIRONMENT = "plugins/base/references/environment.md"
 SETUP_ENV = "plugins/base/skills/setup/references/explore-environment.md"
 TRACKER_FREE = [skill("work"), skill("go"), BRANCH_PR, skill("monitor"), PR_BODY, LOCAL_MODE, PREVIEW, REVIEW_POLICY, SHIP_PREP, GO_REVIEW, GO_VERIFY, GO_HIGH,
-                GO_DRAFT_MERGE, GO_ORCH, SETTLE, MERGE, CONFLICTS, COMMENTS, HELD_REPLIES, PR_STATUS]
+                GO_DRAFT_MERGE, GO_ORCH, SETTLE, MERGE, CONFLICTS, COMMENTS, HELD_REPLIES, MERGE_SCOPE, PR_STATUS]
 TRACKER_NAMES = r"\b(jira|acli|atlassian|linear|asana|trello|youtrack)\b"
 PSTACK_SYNC = "scripts/pstack-sync.py"
 PSTACK_DOC = "plugins/base/references/pstack-sync.md"
@@ -293,6 +296,48 @@ CONTRACTS = [
         ("`agent_ship_owner=orchestrator` section", [HELD_REPLIES]),
         ("## `agent_ship_owner=orchestrator`", [SETTLE]),
         ("what the team sees", [SETUP_ENV]),
+    ]),
+    Contract("merge-scope",
+             "the environment file's one line that lets a PR merge without being asked for: pr-status reads it and prints next: merge, monitor "
+             "judges the screen flow by merge-scope.md, and every sentence that says when a merge happens names this case too", [
+        ("merge without asking: screen flow unchanged", [ENVIRONMENT, CONVENTIONS, SETUP_ENV, ORCHESTRATOR, MERGE_SCOPE, GO_DRAFT_MERGE]),
+        ("`merge without asking:` line", [HEADLESS, GO_ORCH, ORCHESTRATOR, FACTORY]),
+        ("merge without asking[`*_]*", [PR_STATUS], "the pattern that reads the environment file's line"),
+        ("`next: merge`", [skill("work"), skill("go"), SETTLE, MERGE_SCOPE]),
+        ("next: merge — ", [PR_STATUS]),
+        ("references/merge-scope.md", [PR_STATUS, ENVIRONMENT, HEADLESS, ORCHESTRATOR, GO_DRAFT_MERGE]),
+        ("(merge-scope.md)", [MERGE, SETTLE]),
+        ("--no-merge", [PR_STATUS, skill("work"), skill("go"), GO_DRAFT_MERGE, GO_ORCH, skill("monitor"), MERGE_SCOPE, ENVIRONMENT],
+         "a request not to merge travels work → go → monitor's args → pr-status, and wins over the file"),
+        ("`merge scope:` line", [MERGE_SCOPE]),
+        ("merge scope: none — ", [PR_STATUS], "an unreadable file or another value merges nothing"),
+        ("→ 하지 않음", [MERGE_SCOPE], "headless: a changed or unclear screen flow is a 결정 필요: line, never a merge"),
+    ]),
+    Contract("pr-base-and-head",
+             "ship-prep names the PR's branch and base itself, because gh guesses both from the fetched refs and the default branch", [
+        ('"--head", pr_head(', [SHIP_PREP]),
+        ('["--base", target]', [SHIP_PREP]),
+        ("base branch[`*_]*", [SHIP_PREP, PR_STATUS], "the pattern that reads the environment file's line; pr-status keeps the branch it names from being deleted"),
+        ("gh-merge-base", [SHIP_PREP, CONVENTIONS, ENVIRONMENT]),
+        ("`--base <branch>`", [PREVIEW], "open refuses a base other than the one the preview showed"),
+        ("`Base branch:`", [CONVENTIONS, SETUP_ENV, SHIP_PREP]),
+        ("`Base branch: <branch>`", [ENVIRONMENT]),
+        ("--base <branch>", [CONVENTIONS, BRANCH_PR, SHIP_PREP, PR_GUARD]),
+    ]),
+    Contract("pr-create-guard",
+             "the hook refuses a hand-run gh pr create in a repo that uses gbase and names ship-prep open as the way, so ship-prep has to be "
+             "able to open every PR it sends there; it finds such a repo by the two marks setup writes", [
+        ("skills/branch-pr/scripts/ship-prep", [PR_GUARD, ORCHESTRATOR]),
+        ("gbase.conventions", [PR_GUARD, SETUP_ENV]),
+        ("<!-- gbase:verify:start -->", [PR_GUARD, skill("setup")]),
+        ("pr-create-guard.sh", ["plugins/base/hooks/hooks.json"]),
+        ("pr-create-guard.py", ["plugins/base/hooks/pr-create-guard.sh", ORCHESTRATOR]),
+        ("GBASE_PR_BY_HAND", [PR_GUARD, "README.md"], "the one way past it, for a PR the user said to open by hand"),
+    ]),
+    Contract("ego-approvals", "who presses what in the browser: approvals in a signed-in account are the agent's, proving who you are is the user's", [
+        ("**에이전트가 직접 누른다.**", [EGO_PROFILE]),
+        ("비밀번호, 인증 코드, 2단계 인증, 로봇 확인, 결제, 약관 동의", [EGO_PROFILE]),
+        ("동의·확인 버튼은 직접 누른다", ["plugins/app/skills/analytics/SKILL.md"]),
     ]),
     Contract("pr-url-line", "agent-owned runs: branch-pr prints the PR URL, go carries it up, the runner parses it into pr_url", [
         ("`pr: <url>`", [skill("go"), GO_ORCH, BRANCH_PR, ORCHESTRATOR, RUNNER, FACTORY]),

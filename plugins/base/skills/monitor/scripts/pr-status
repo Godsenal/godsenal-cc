@@ -9,6 +9,8 @@
 
   --start             begin a watch: forget earlier heads and timers for this PR
   --merge             also judge the merge gate and print the merge command
+  --no-merge          the user said not to merge: the environment file's `merge without asking:` line is ignored for this PR, in later
+                      watches too, until a call has --merge
   --verified-locally  the caller's local checks passed this run (lets a merge past checks that never started)
   --handled           wait only: what was open at the first poll is already dealt with locally; return on something new or when all concludes
   --hold-replies      post nothing on the PR this watch: replies are drafted for the user (also the environment file's `review replies: draft`)
@@ -28,6 +30,7 @@ $GBASE_HOME/replies/ (default ~/.gbase/replies/), outside every repo, so a later
 import calendar
 import contextlib
 import fcntl
+import functools
 import hashlib
 import json
 import os
@@ -56,13 +59,17 @@ LINK_HOSTS = re.compile(
 
 REPLIES_SETTING = r"^[\s>*_-]*`?review replies[`*_]*\s*[:：][\s`*_]*draft\b"
 SIGNOFF_SETTING = r"^[\s>*_-]*`?commit sign[- ]?off[`*_]*\s*[:：][\s`*_]*on\b"  # ship-prep reads the same line
+MERGE_KEY = r"^[\s>*_-]*(`?merge without asking[`*_]*\s*[:：][\s`*_]*([^\r\n]*))"
+BASE_LINE = r"^[\s>*_-]*`?base branch[`*_]*\s*[:：]([^\r\n]*)"  # ship-prep opens PRs to the branch it names
+MERGE_SCOPE_WHOLE_VALUE = r"screen flow unchanged[\s`*_.]*(\([^()]*\)[\s.]*)?"
 HELD_DOC = "references/held-replies.md"
+SCOPE_DOC = "references/merge-scope.md"
 VERDICTS = {"fixed": "고침", "declined": "거절", "answered": "답변", "undecided": "질문", "out-of-scope": "범위 밖"}
 
 QUERY = """
 query($owner:String!,$repo:String!,$number:Int!){repository(owner:$owner,name:$repo){
   pullRequest(number:$number){
-    number url state isDraft mergeable mergeStateStatus reviewDecision baseRefName headRefName headRefOid
+    number url state body author{login} isDraft mergeable mergeStateStatus reviewDecision baseRefName headRefName headRefOid
     commits(last:1){nodes{commit{author{user{login}} statusCheckRollup{contexts(first:100){nodes{__typename
       ... on CheckRun{name title status conclusion startedAt detailsUrl databaseId isRequired(pullRequestNumber:$number) checkSuite{app{slug}}}
       ... on StatusContext{context state targetUrl isRequired(pullRequestNumber:$number)}}}}}}}
@@ -260,6 +267,7 @@ def normalize(data, me, annotations=lambda check_id: (), polls=(), required=lamb
             "head_is_mine": login(((commit.get("author") or {}).get("user"))) == me,
             "checks": checks, "items": items, "expected": sorted(expected), "activity": activity,
             "concluded_apps": sorted(concluded_apps), "links": links, "reviewers": reviewers,
+            "author": login(pr.get("author")), "is_mine": login(pr.get("author")) == me, "body": pr.get("body") or "",
             "approvals": sum(1 for who, r in latest_review.items() if r["state"] == "APPROVED" and who != me and not is_bot(r["author"])
                              and r.get("authorAssociation") in TRUSTED_ASSOCIATIONS),  # an outsider's approval satisfies no rule
             "required_approvals": required(pr["baseRefName"]) if pr.get("reviewDecision") == "REVIEW_REQUIRED" or pr["mergeStateStatus"] == "BLOCKED" else None,
@@ -295,6 +303,51 @@ def commit_rules(conv, text):
     if sh(["git", "config", "--type=bool", "--get", "commit.gpgsign"], check=False) == "true":
         lines.append("signing: commit.gpgsign is on — a fix commit that fails to sign is reported, never made with `--no-gpg-sign`")
     return lines
+
+
+def merge_scope(conv, text, owner=""):
+    """(granted, line): whether the environment file lets a PR merge without being asked for, and what to print about it ('' for no line).
+    Every such line has to say so: two that disagree are not a yes."""
+    if owner == "orchestrator":  # the caller holds the remote, the merge too
+        return False, ""
+    if conv and text is None:
+        return False, f"merge scope: none — the environment file {conv} can't be read: merge only when asked"
+    found = re.findall(MERGE_KEY, text or "", re.I | re.M)
+    if not found:
+        return False, ""
+    values = [value.strip(" `*_.\t") for _, value in found]
+    if all(re.fullmatch(MERGE_SCOPE_WHOLE_VALUE, value.strip(), re.I) for _, value in found):
+        return True, f'merge scope: screen flow unchanged — {conv} says "{found[0][0].strip()}"'
+    if all(v.lower() in ("", "off", "none", "no", "없음") for v in values):
+        return False, ""
+    return False, (f'merge scope: none — "merge without asking: {" / ".join(values)}" in {conv} is not the one value read there '
+                   "(`screen flow unchanged`): merge only when asked")
+
+
+def long_lived(branch, default, text):
+    """Whether a PR's head outlives its merge: the repo's default branch, or a branch the environment file's `Base branch:` line names
+    anywhere (its note too: "`stage` (then `main`)"). A file that can't be read (None) may name it."""
+    named = r"(?<![\w./-])(?:refs/heads/|origin/)?" + re.escape(branch) + r"(?![\w/-])"
+    return branch == default or text is None or any(re.search(named, value) for value in re.findall(BASE_LINE, text, re.I | re.M))
+
+
+def scope_problems(snap, unpushed=0, keeps_head=False):
+    """What keeps a PR the merge gate passes from merging without a request. The screen flow itself is judged from the diff (merge-scope.md).
+    `unpushed`: commits of the local PR branch the PR lacks. `keeps_head`: the head is a long-lived branch, so this is a release."""
+    problems = [] if snap["is_mine"] else [f"opened by {snap['author']}, not by you"]
+    if keeps_head:
+        problems.append(f"its head {snap['branch']} is a branch other PRs go to, so this is a release")
+    if unpushed:
+        problems.append(f"{unpushed} local commit(s) on {snap['branch']} are not in the PR")
+    focus = re.search(r"^## Review focus\s*$(.*?)(?=^## |\Z)", snap["body"].replace("\r\n", "\n"), re.M | re.S)
+    boxes = re.findall(r"^> \[!(\w+)\]", focus.group(1), re.M) if focus else []
+    if "IMPORTANT" in boxes:
+        problems.append("its Review focus lists what a person judges")
+    elif boxes != ["NOTE"]:
+        problems.append("no Review focus box says that nothing needs a person")
+    if focus and re.search(r"<details\b", focus.group(1), re.I):
+        problems.append("its Review focus folds in review findings that were left open")
+    return problems
 
 
 def draft_key(item):
@@ -722,6 +775,13 @@ def commit_state(commit, head, branch):
     return {0: "not pushed", 1: "rewritten"}.get(within(f"refs/heads/{branch}")) if on_head == 1 else None
 
 
+def unpushed_commits(head, branch):
+    """How many commits the local branch has that the PR's head lacks; 0 when there is no such branch here."""
+    known = sh(["git", "rev-parse", "--verify", "-q", f"{head}^{{commit}}"], check=False)
+    lacking = [f"^{head}"] if known else ["--not", "--remotes"]  # a head not fetched here: count what no remote has
+    return int(sh(["git", "rev-list", "--count", f"refs/heads/{branch}", *lacking], check=False) or 0)
+
+
 def environment():
     """(the environment file's path, its text; None when it is set but can't be read). ('', '') when none is set."""
     conv = sh(["git", "config", "--get", "--type=path", "gbase.conventions"], check=False)  # --type=path expands a leading ~
@@ -778,10 +838,10 @@ def save_state(path, state):
     """With the reply request as the file has it now: another call of this watch may have made one while this one was polling,
     and a `watch` must not write its older copy over it."""
     with locked(path):
-        asked = load_state(path).get("replies")
+        on_file = load_state(path)
         state.pop("replies", None)
-        if asked:
-            state["replies"] = asked
+        if on_file.get("replies"):
+            state["replies"] = on_file["replies"]
         write_state(path, state)
 
 
@@ -809,16 +869,26 @@ def observe(state, snap, now):
     return first_seen, new_links, new_notes
 
 
-def merge_lines(snap, verdict, owner, repo, verified_locally):
+@functools.lru_cache(maxsize=None)
+def merge_settings(owner, repo):
+    return json.loads(sh(["gh", "repo", "view", f"{owner}/{repo}", "--json",
+                          "defaultBranchRef,squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed"]))
+
+
+def keeps_head(snap, owner, repo, env_text):
+    return long_lived(snap["branch"], (merge_settings(owner, repo).get("defaultBranchRef") or {}).get("name"), env_text)
+
+
+def merge_lines(snap, verdict, owner, repo, verified_locally, env_text=""):
     ok, reasons = merge_gate(snap, verdict, verified_locally)
     if not ok:
         return ["merge: not now — " + "; ".join(reasons)]
     out = []
     try:
-        allowed = json.loads(sh(["gh", "repo", "view", f"{owner}/{repo}", "--json", "squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed"]))
+        allowed, kept = merge_settings(owner, repo), keeps_head(snap, owner, repo, env_text)
         subjects = sh(["git", "log", f"origin/{snap['base']}", "-15", "--format=%s"], check=False).splitlines()
         method = merge_method(allowed, subjects)
-        stacked = json.loads(sh(["gh", "pr", "list", "--base", snap["branch"], "--state", "open", "--json", "number"]))
+        stacked = [] if kept else json.loads(sh(["gh", "pr", "list", "--base", snap["branch"], "--state", "open", "--json", "number"]))
     except (GhError, ValueError) as e:
         return [f"merge: gate passed, but the repo's merge settings couldn't be read — {e}"]
     for s in stacked:
@@ -827,7 +897,9 @@ def merge_lines(snap, verdict, owner, repo, verified_locally):
     if workflows:
         out.append(f"merge: workflows that run on push — {', '.join(workflows)}. If one deploys on {snap['base']} and this PR's paths aren't "
                    "excluded, the merge is a deploy: don't merge, a person decides (references/merge.md)")
-    out.append(f"merge: gate passed — gh pr merge {snap['number']} --{method} --delete-branch (drop --delete-branch if the repo keeps merged branches)")
+    delete = (f" (no --delete-branch: {snap['branch']} is the default branch, or the environment file's `Base branch:` line names it or can't be read)"
+              if kept else " --delete-branch (drop --delete-branch if the repo keeps merged branches)")
+    out.append(f"merge: gate passed — gh pr merge {snap['number']} --{method}{delete}")
     return out
 
 
@@ -914,7 +986,8 @@ def main(argv):
     pr_arg = take(args, "--pr")
     timeout = take(args, "--timeout", 270, int)
     interval = take(args, "--interval", 30, int)
-    want_merge, verified, handled = "--merge" in args, "--verified-locally" in args, "--handled" in args
+    no_merge = "--no-merge" in args
+    want_merge, verified, handled = "--merge" in args and not no_merge, "--verified-locally" in args, "--handled" in args
     settle_rules = mode == "wait" or "--until-settled" in args
     try:
         host, owner, repo, number = resolve(pr_arg)
@@ -930,19 +1003,29 @@ def main(argv):
     if asked or "--start" in args:
         with locked(path):  # before the first poll: every process of the watch reads the request from the file
             write_state(path, state)
-    flag, replies, why, rules = None, "post", "", []
+    flag, replies, why, rules, scope, env_text = None, "post", "", [], (False, ""), ""
     drafts_path, drafts_title = replies_file(host, owner, repo, number), f"PR #{number} 답글 초안 ({owner}/{repo})"
+    refusal = drafts_path.with_suffix(".no-merge")  # beside the drafts: `--start` forgets the state file, and another worktree has its own
+    if no_merge:
+        refusal.parent.mkdir(parents=True, exist_ok=True)
+        refusal.touch()
+    elif want_merge:
+        refusal.unlink(missing_ok=True)
 
     def poll():
-        nonlocal flag, replies, why, rules
+        nonlocal flag, replies, why, rules, scope, env_text
         # read again on every poll: a `watch` that started earlier must follow a request made since, not write its own copy over it
-        flag = load_state(path).get("replies")
+        on_file = load_state(path)
+        flag = on_file.get("replies")
         state.pop("replies", None)
         if flag:
             state["replies"] = flag
-        conv, text = environment()
-        replies, why = replies_mode(flag, conv, text)
-        rules = commit_rules(conv, text)
+        conv, env_text = environment()
+        replies, why = replies_mode(flag, conv, env_text)
+        rules = commit_rules(conv, env_text)
+        scope = (False, "") if want_merge else merge_scope(conv, env_text, os.environ.get("AGENT_SHIP_OWNER", ""))
+        if scope[0] and refusal.exists():
+            scope = False, "merge scope: none — --no-merge was given for this PR: merge only when asked (--merge lifts it)"
         polls = state.get("polls", [])
         snap = fetch(owner, repo, number, me, polls)
         for _ in range(3):  # mergeability is computed lazily: the first query after a push often says UNKNOWN
@@ -972,8 +1055,24 @@ def main(argv):
         if any(i.get("held") for i in snap["items"]):
             lines.insert(len(lines) - len(verdict["next"]), f"reply drafts: {drafts_path.with_suffix('.md')}")
         if want_merge and snap["state"] == "OPEN":
-            lines += merge_lines(snap, verdict, owner, repo, verified)
+            lines += merge_lines(snap, verdict, owner, repo, verified, env_text)
+        elif scope[1] and snap["state"] == "OPEN":
+            lines.insert(1, scope[1])
+            if scope[0] and merge_gate(snap, verdict)[0]:
+                lines += unasked_merge(lines, snap, verdict)
         return lines
+
+    def unasked_merge(lines, snap, verdict):
+        try:
+            problems = scope_problems(snap, unpushed_commits(snap["head"], snap["branch"]), keeps_head(snap, owner, repo, env_text))
+        except (GhError, ValueError) as e:
+            problems = [f"the repo's settings couldn't be read ({e})"]
+        if problems:
+            return [f"merge: not without asking — {'; '.join(problems)}"]
+        at = next(n for n, l in enumerate(lines) if l.startswith("next: settled"))
+        lines[at] = (f"next: merge — settled, and the merge scope above covers this PR only if its screen flow is unchanged: read {SCOPE_DOC} first. "
+                     "Without --no-review, the self-review this run owes comes before it; changed or unclear → don't merge, ask")
+        return merge_lines(snap, verdict, owner, repo, False, env_text)
 
     if mode == "snapshot":
         try:

@@ -42,11 +42,11 @@ On any route, a number (a baseline, a speedup, a regression) starts at `../princ
 
 A route that changed files ends with `Skill(skill: "gbase:go")`. An answer, a diagnosis, a plan file, or a prototype doesn't ship.
 
-**Nothing ships by hand.** No `git commit`, `git push`, `gh pr create`, or `gh pr merge` of your own, however small: a version bump, a one-line chore, a conflict fix, or a follow-up on a branch that already has a PR all go through `go`. A PR shipped by hand has no review, evidence, or settle record.
+**Nothing ships by hand.** No `git commit`, `git push`, `gh pr create`, or `gh pr merge` of your own, however small: a version bump, a one-line chore, a conflict fix, or a follow-up on a branch that already has a PR all go through `go`.
 
 Before calling it, write the route's surface verification as `behavior:` lines (`behavior: <feature> → pass (<evidence>)`, or `behavior: skip — <reason>` when the surface can't be reached); `go` reuses them.
 
-**Ship gate.** `go` pushes and opens a PR. Skip the question only when, for this task, the user typed `/gbase:work <task>` or explicitly asked to ship it or open a PR; an earlier task's request doesn't carry over, and "finish" or "wrap up" is not a ship request. Otherwise ask once before calling `go`: run it now, or stop with the change verified and uncommitted. Add `--merge` only when the user asked for merging (this session) or the project's instructions say to merge PRs (its `CLAUDE.md`/`AGENTS.md`, or your memory for this project); otherwise stop at a merge-ready PR and say so. `go`'s own gates still apply, and a merge that would deploy stops for confirmation.
+**Ship gate.** `go` pushes and opens a PR. Skip the question only when, for this task, the user typed `/gbase:work <task>` or explicitly asked to ship it or open a PR; an earlier task's request doesn't carry over, and "finish" or "wrap up" is not a ship request. Otherwise ask once before calling `go`: run it now, or stop with the change verified and uncommitted. Add `--merge` only when the user asked for merging (this session) or the project's instructions say to (`CLAUDE.md`/`AGENTS.md`, your memory for it), `--no-merge` when they said not to; with neither, stop at a merge-ready PR unless monitor prints `next: merge`. `go`'s own gates still apply, and a merge that would deploy stops for confirmation.
 
 ## While working
 

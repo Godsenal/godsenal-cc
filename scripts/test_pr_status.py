@@ -1099,5 +1099,189 @@ class HeldRepliesOnDisk(RepoCase):
             self.assertNotIn(write, calls)
 
 
+NOTE_BODY = "## Why\n한 문장.\n\n## Review focus\n> [!NOTE]\n> **사람이 판단할 곳 없음.** 검사가 덮는다.\n\n## Evidence\n- [x] ok\n"
+FOCUS_BODY = NOTE_BODY.replace("> [!NOTE]\n> **사람이 판단할 곳 없음.** 검사가 덮는다.", "> [!IMPORTANT]\n> **사람이 볼 곳 1건**\n> 1. **문구** (결정)\n>    `a:1`")
+SCOPE_LINE = "- merge without asking: screen flow unchanged"
+
+
+class MergeWithoutAsking(RepoCase):
+    def setUp(self):
+        super().setUp()
+        self.gql, self.log = self.tmp / "graphql.json", self.tmp / "gh.log"
+        self.env["GBASE_HOME"] = str(self.tmp / "gbase-home")
+        self.env.pop("AGENT_SHIP_OWNER", None)
+        self.repo_settings("""echo '{"defaultBranchRef":{"name":"main"}}'""")
+        self.respond()
+
+    def repo_settings(self, view, stacked="[]"):
+        settings = f"""case "$1 $2" in "repo view") {view}; exit ;; "pr list") echo '{stacked}'; exit ;; esac\n"""
+        self.env = self.path_with(gh=settings + GH.format(log=self.log, gql=self.gql))
+
+    def respond(self, **kw):
+        kw = {"checks": [run()], "body": NOTE_BODY, "author": MINE, "headRefOid": self.git("rev-parse", "origin/feat/x"), **kw}
+        self.gql.write_text(json.dumps({"data": data(**kw)}))
+
+    def status(self, *args):
+        p = subprocess.run([sys.executable, str(PATH), *args], cwd=self.repo, env=self.env, capture_output=True, text=True)
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        return p.stdout
+
+    def setting(self, line=SCOPE_LINE):
+        (self.tmp / "env.md").write_text(f"# Environment: mine\n\n## Shipping\n{line}\n")
+        self.git("config", "gbase.conventions", str(self.tmp / "env.md"))
+
+    def refused(self, out):
+        self.assertNotIn("gh pr merge", out)
+        self.assertNotIn("next: merge", out)
+
+    def test_without_the_line_nothing_changes(self):
+        for line in (None, "- review replies: post", "- merge without asking: off"):
+            if line:
+                self.setting(line)
+            out = self.status("--start")
+            self.refused(out)
+            self.assertNotIn("merge scope", out)
+            self.assertIn("next: settled — nothing open on this head", out)
+
+    def test_the_line_asks_for_the_judgment_first_and_keeps_the_merge_command(self):
+        self.setting()
+        for mode in (["--start"], ["wait", "--timeout", "1", "--interval", "1"]):
+            with self.subTest(mode=mode):
+                out = self.status(*mode)
+                self.assertIn(f'merge scope: screen flow unchanged — {self.tmp / "env.md"} says "{SCOPE_LINE[2:]}"', out)
+                self.assertRegex(out, r"next: merge — .*read references/merge-scope\.md first")
+                self.assertRegex(out, r"merge: gate passed — gh pr merge 7 --\w+")
+                self.assertNotIn("next: settled", out)
+                self.assertIn("settle: 수렴", out)
+
+    def test_the_gate_stays_as_it_is(self):
+        self.setting()
+        cases = {"red check": {"checks": [run(conclusion="FAILURE")]}, "pending check": {"checks": [run(status="IN_PROGRESS", conclusion=None)]},
+                 "open thread": {"threads": [thread(comment(USER))]}, "changes requested": {"reviews": [review(USER, "CHANGES_REQUESTED", "no")]},
+                 "conflict": {"mergeable": "CONFLICTING"}, "draft": {"isDraft": True}, "behind": {"mergeStateStatus": "BEHIND"},
+                 "approval due": {"mergeStateStatus": "BLOCKED", "reviewDecision": "REVIEW_REQUIRED"}, "merged": {"state": "MERGED"}}
+        for name, kw in cases.items():
+            with self.subTest(name):
+                self.respond(**kw)
+                self.refused(self.status("--start"))
+
+    def test_an_item_a_person_judges_or_someone_elses_pr_is_not_covered(self):
+        self.setting()
+        for why, kw in (("a person judges", {"body": FOCUS_BODY}), ("no Review focus box", {"body": "hand-written"}),
+                        ("no Review focus box", {"body": None}), ("opened by alice", {"author": USER})):
+            with self.subTest(kw=kw):
+                self.respond(**kw)
+                out = self.status("--start")
+                self.refused(out)
+                self.assertRegex(out, rf"merge: not without asking — .*{why}")
+        self.respond(body=NOTE_BODY.replace("\n", "\r\n"))  # GitHub's web editor saves CRLF
+        self.assertIn("next: merge — ", self.status("--start"))
+
+    def test_a_file_that_cannot_be_read_merges_nothing(self):
+        self.git("config", "gbase.conventions", str(self.tmp / "gone.md"))
+        out = self.status("--start")
+        self.refused(out)
+        self.assertRegex(out, r"merge scope: none — .*gone\.md can't be read")
+
+    def test_another_value_is_not_guessed_at(self):
+        for value in ("small changes", "screen flow unchanged or copy only", "always"):
+            with self.subTest(value):
+                self.setting(f"- merge without asking: {value}")
+                out = self.status("--start")
+                self.refused(out)
+                self.assertIn("merge scope: none — ", out)
+        self.setting(SCOPE_LINE + "\n- merge without asking: off")
+        self.refused(self.status("--start"))
+
+    def test_no_merge_holds_for_the_later_calls_of_the_watch(self):
+        self.setting()
+        self.refused(self.status("--start", "--no-merge"))
+        self.refused(self.status())
+
+    def test_no_merge_outlives_the_watch_until_the_merge_is_asked_for(self):
+        self.setting()
+        self.refused(self.status("--start", "--no-merge"))
+        out = self.status("--start")
+        self.refused(out)
+        self.assertIn("merge scope: none — --no-merge was given", out)
+        self.git("worktree", "add", "-q", "--detach", str(self.tmp / "other"), "feat/x")
+        p = subprocess.run([sys.executable, str(PATH), "--start", "--pr", "7"], cwd=self.tmp / "other", env=self.env, capture_output=True, text=True)
+        self.assertIn("merge scope: none — --no-merge was given", p.stdout)
+        self.assertIn("gh pr merge 7", self.status("--start", "--merge"))
+        self.assertIn("next: merge — ", self.status("--start"))
+
+    def test_the_self_review_comes_before_the_merge(self):
+        self.setting()
+        self.assertRegex(self.status("--start"), r"next: merge — .*--no-review.*self-review.*comes before")
+
+    def test_a_folded_open_finding_is_not_covered(self):
+        self.setting()
+        for summary in ("보류한 리뷰 지적 1건 · low 또는 기존 코드", "1 deferred finding"):
+            with self.subTest(summary):
+                folded = f"<details><summary>{summary}</summary>\n\n- `a:1` x (low)\n</details>\n\n## Evidence"
+                self.respond(body=NOTE_BODY.replace("## Evidence", folded))
+                out = self.status("--start")
+                self.refused(out)
+                self.assertRegex(out, "merge: not without asking — .*left open")
+        self.respond(body=NOTE_BODY + "<details><summary>log</summary>ok</details>\n")
+        self.assertIn("next: merge — ", self.status("--start"))
+
+    def test_a_long_lived_head_is_neither_merged_unasked_nor_deleted(self):
+        cases = (("develop", """echo '{"defaultBranchRef":{"name":"develop"}}'""", ""),
+                 ("stage", """echo '{"defaultBranchRef":{"name":"main"}}'""", "\n- Base branch: `stage` (then `main`)"),
+                 ("stage", """echo '{"defaultBranchRef":{"name":"main"}}'""", "\n- Base branch: features go to origin/stage"))
+        for head, view, line in cases:
+            with self.subTest(head=head, line=line):
+                self.repo_settings(view, stacked='[{"number": 11}]')
+                self.setting(SCOPE_LINE + line)
+                self.respond(headRefName=head)
+                out = self.status("--start")
+                self.refused(out)
+                self.assertRegex(out, rf"merge: not without asking — .*{head}.*release")
+                out = self.status("--start", "--merge")
+                self.assertRegex(out, r"merge: gate passed — gh pr merge 7 --\w+ \(no --delete-branch: ")
+                self.assertNotIn("gh pr edit", out)
+        self.respond(headRefName="stage-fix")
+        out = self.status("--start", "--merge")
+        self.assertRegex(out, r"gh pr merge 7 --\w+ --delete-branch")
+        self.assertIn("gh pr edit 11 --base main", out)
+
+    def test_settings_that_cannot_be_read_merge_nothing_unasked(self):
+        self.setting()
+        self.repo_settings("echo boom >&2; exit 1")
+        out = self.status("--start")
+        self.refused(out)
+        self.assertRegex(out, "merge: not without asking — .*boom")
+
+    def test_a_local_commit_the_pr_lacks_is_not_left_behind(self):
+        self.setting()
+        self.commit({"app.py": "fixed = 1\n"}, "fix a bot finding")
+        out = self.status("--start")
+        self.refused(out)
+        self.assertRegex(out, r"merge: not without asking — 1 local commit\(s\) on feat/x")
+        self.respond(headRefOid="b" * 40)
+        self.refused(self.status("--start"))
+        self.git("push", "-q", "origin", "feat/x")
+        self.respond()
+        self.assertIn("next: merge — ", self.status("--start"))
+        self.git("checkout", "-q", "--detach")
+        self.git("branch", "-q", "-D", "feat/x")
+        self.assertIn("next: merge — ", self.status("--start", "--pr", "7"))
+
+    def test_the_request_wins_both_ways(self):
+        self.setting()
+        self.refused(self.status("--start", "--no-merge", "--merge"))
+        self.refused(self.status("--start"))
+        self.respond(body=FOCUS_BODY)
+        out = self.status("--start", "--merge")
+        self.assertIn("merge: gate passed — gh pr merge 7", out)
+        self.assertNotIn("merge scope", out)
+
+    def test_a_caller_that_owns_shipping_owns_the_merge(self):
+        self.setting()
+        self.env["AGENT_SHIP_OWNER"] = "orchestrator"
+        self.refused(self.status("--start"))
+
+
 if __name__ == "__main__":
     unittest.main()

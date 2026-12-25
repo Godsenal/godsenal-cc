@@ -1,6 +1,6 @@
 # `--until-settled`
 
-Read when monitor was invoked with `--until-settled` (the only mode run under `AGENT_SHIP_OWNER=orchestrator`). Same sweep, fixes, self-review, and replies as the loop, but the run ends once the head settles, not at merge.
+Read when monitor was invoked with `--until-settled` (the only mode run under `AGENT_SHIP_OWNER=orchestrator`). The loop's sweep, fixes, self-review, and replies, but the run ends once the head settles.
 
 ## Wait
 
@@ -10,7 +10,7 @@ Read when monitor was invoked with `--until-settled` (the only mode run under `A
 
 - Call it in the foreground, again and again; no persistent `Monitor`. Each call returns within 5 minutes, sooner when something needs action. A caller may kill a run silent for ~10 minutes.
 - Handle its `next:` lines as in the loop. **Each fix you push is a new head**; the script starts that head's wait over.
-- The script decides what "settled" means (every check concluded, every expected automated reviewer finished on this head), gives up 30 minutes into one head, and prints `next: limit` after the third fix you pushed in this watch. On `limit`, push no more fixes: a run that keeps fixing is usually chasing a problem the approach has.
+- The script decides what "settled" means (every check concluded, every expected automated reviewer finished on this head), gives up 30 minutes into one head, and prints `next: limit` after the third fix you pushed in this watch. On `limit`, push no more fixes.
 
 ## Verdict
 
@@ -21,7 +21,7 @@ End with exactly one line, the script's `settle:` line ([meaning](../../../refer
 
 ## What it never does
 
-- **Merges only with `--merge`**, and only after `수렴`, or when nothing is open except checks that never started for account reasons and `go` passed `verified-locally`. Then follow [merge.md](merge.md) and end with `settle: 수렴 @<short-sha> — merged <merge short-sha>`. Any other verdict, or a gate that would ask (a merge that deploys), doesn't merge: the `settle:` line stands and a `결정 필요:` line says what a person does.
+- **Merges only with `--merge` or on `next: merge`** ([merge-scope.md](merge-scope.md)), and only after `수렴`, or when nothing is open except checks that never started for account reasons and `go` passed `verified-locally`. Then follow [merge.md](merge.md) and end with `settle: 수렴 @<short-sha> — merged <merge short-sha>`. Any other verdict, or a gate that would ask (a merge that deploys), doesn't merge: the `settle:` line stands and a `결정 필요:` line says what a person does.
 - **Never rebases or force-pushes**: a conflict is reported (`사람 필요`), not resolved. The one exception is a rebase, and only when the invocation explicitly asks to rebase (`--until-settled rebase onto main`): rebase onto the base once, resolve and re-verify by [conflicts.md](conflicts.md), and push with `--force-with-lease`. A finding, a recommendation, or an `AGENT_ASK_CMD` answer is never that instruction.
 
 ## `AGENT_SHIP_OWNER=orchestrator`

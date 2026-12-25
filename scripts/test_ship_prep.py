@@ -409,6 +409,192 @@ class Check(Repo):
         self.assertIn("warn: ", out)
 
 
+# aborts like the real gh 2.108: with no --head it only accepts a branch whose remote-tracking ref exists here
+GH_LIKE = r"""case "$1 $2" in
+"pr view") exit 1;;
+"repo view") {repo};;
+"pr create")
+  case " $* " in *" --head "*) ;; *)
+    git rev-parse -q --verify "refs/remotes/origin/$(git branch --show-current)" >/dev/null || {{
+      echo "aborted: you must first push the current branch to a remote, or use the --head flag" >&2; exit 1; }};;
+  esac
+  echo "https://github.com/o/r/pull/9";;
+esac"""
+
+
+class OpenHeadAndBase(Repo):
+    def setUp(self):
+        super().setUp()
+        self.git("push", "-q", "origin", "main:stage")
+        self.git("config", "remote.origin.fetch", "+refs/heads/main:refs/remotes/origin/main")
+        self.git("fetch", "-q", "--prune")
+        self.git("update-ref", "-d", "refs/remotes/origin/stage")
+        self.fake_gh(GH_LIKE.format(repo="exit 1"))
+
+    def environment(self, line):
+        env = self.tmp / "env.md"
+        env.write_text(f"# Environment\n\n## Conventions\n{line}\n", encoding="utf-8")
+        self.git("config", "gbase.conventions", str(env))
+
+    def created(self):
+        return [l for l in self.gh_log().splitlines() if l.startswith("pr create")]
+
+    def test_main_only_fetch_and_another_base(self):
+        self.environment("- Base branch: `stage` (feature branch → `stage` → `main`; a PR to `main` only from `stage` or `hotfix/*`, "
+                         "enforced by `.github/workflows/guard.yml`)")
+        self.commit_change()
+        code, out = self.run_prep("open", self.draft())
+        self.assertEqual(code, 0, out)
+        self.assertIn("\npr: https://github.com/o/r/pull/9\n", out)
+        self.assertRegex(self.created()[-1], r"--head feat/x --base stage( |$)")
+
+    def test_no_setting_uses_the_default_branch(self):
+        self.commit_change()
+        code, out = self.run_prep("open", self.draft())
+        self.assertEqual(code, 0, out)
+        self.assertRegex(self.created()[-1], r"--head feat/x --base main( |$)")
+
+    def test_github_names_the_default_branch_when_it_can(self):
+        self.fake_gh(GH_LIKE.format(repo="""echo '{"nameWithOwner":"o/r","defaultBranchRef":{"name":"develop"}}'"""))
+        self.commit_change()
+        self.assertEqual(self.run_prep("open", self.draft())[0], 0)
+        self.assertRegex(self.created()[-1], r"--base develop( |$)")
+
+    def test_the_request_names_the_base(self):
+        self.environment("- Base branch: `stage`")
+        self.commit_change()
+        code, out = self.run_prep("open", self.draft(), "--base", "main")
+        self.assertEqual(code, 0, out)
+        self.assertRegex(self.created()[-1], r"--base main( |$)")
+
+    def test_forms_of_the_line(self):
+        self.git("push", "-q", "origin", "main:release/2.x")
+        self.commit_change()
+        for line, base in (("- Base branch: stage", "stage"), ("Base branch: `origin/stage`", "stage"), ("- **Base branch:** stage.", "stage"),
+                           ("- base branch: `release/2.x`, squash merges", "release/2.x"), ("- Base branch: stage — then main", "stage"),
+                           ("- Base branch: none", "main")):
+            with self.subTest(line=line):
+                self.environment(line)
+                code, out = self.run_prep("open", self.draft())
+                self.assertEqual(code, 0, out)
+                self.assertRegex(self.created()[-1], rf"--base {re.escape(base)}( |$)")
+
+    def test_a_base_no_remote_has_stops_before_the_push(self):
+        self.environment("- Base branch: `develop`")
+        self.commit_change()
+        code, out = self.run_prep("open", self.draft())
+        self.assertEqual(code, 1, out)
+        self.assertIn("names develop, and no remote here has that branch", out)
+        self.assertEqual(self.git("ls-remote", "origin", "feat/x"), "")
+        self.git("remote", "add", "gone", str(self.tmp / "nowhere.git"))
+        self.assertEqual(self.run_prep("open", self.draft())[0], 0)
+
+    def test_the_branch_git_config_names_the_base(self):
+        self.environment("- Base branch: whatever the release manager says")
+        self.commit_change()
+        self.git("config", "branch.feat/x.gh-merge-base", "stage")
+        code, out = self.run_prep("open", self.draft())
+        self.assertEqual(code, 0, out)
+        self.assertRegex(self.created()[-1], r"--base stage( |$)")
+        self.assertIn("base: stage — the PR's base, from git config branch.feat/x.gh-merge-base", self.run_prep("start")[1])
+        self.assertEqual(self.run_prep("open", self.draft(), "--base", "main")[0], 0)
+        self.assertRegex(self.created()[-1], r"--base main( |$)")
+
+    def release(self):
+        self.branch("develop")
+        self.commit_change()
+        self.git("push", "-q", "origin", "develop")
+        self.git("update-ref", "refs/remotes/origin/develop", "HEAD")
+        self.git("remote", "set-head", "origin", "develop")
+
+    def test_the_default_branch_is_a_head_when_the_base_is_named(self):
+        self.release()
+        self.assertIn("a PR needs its own branch", self.run_prep("open", self.draft())[1])
+        self.assertIn("a PR needs its own branch", self.run_prep("open", self.draft(), "--base", "develop")[1])
+        code, out = self.run_prep("open", self.draft(), "--base", "main")
+        self.assertEqual(code, 0, out)
+        self.assertRegex(self.created()[-1], r"--head develop --base main( |$)")
+
+    def test_a_release_pr_never_pushes_new_commits_to_the_default_branch(self):
+        self.release()
+        pushed = self.git("rev-parse", "HEAD")
+        self.commit_change("x = 2\n", "feat: b")
+        code, out = self.run_prep("open", self.draft(), "--base", "main")
+        self.assertEqual(code, 1)
+        self.assertIn("would push straight to it", out)
+        self.assertEqual(self.git("ls-remote", "origin", "refs/heads/develop").split()[0], pushed)
+
+    def test_a_sentence_is_not_guessed_at(self):
+        self.environment("- Base branch: whatever the release manager says")
+        self.commit_change()
+        code, out = self.run_prep("open", self.draft())
+        self.assertEqual(code, 1)
+        self.assertIn("--base", out)
+        self.assertEqual(self.created(), [])
+        self.assertEqual(self.git("ls-remote", "origin", "feat/x"), "")
+        self.assertEqual(self.run_prep("open", self.draft(), "--base", "stage")[0], 0)
+
+    def test_the_base_itself_is_refused(self):
+        self.environment("- Base branch: `stage`")
+        self.branch("stage")
+        self.commit_change()
+        code, out = self.run_prep("open", self.draft())
+        self.assertEqual(code, 1)
+        self.assertIn("a PR needs its own branch", out)
+
+    def test_refused_labels_keep_head_and_base(self):
+        self.environment("- Base branch: `stage`\n- Labels: nope")
+        self.fake_gh('case " $* " in *" --label "*) echo "no such label" >&2; exit 1;; esac\n' + GH_LIKE.format(repo="exit 1"))
+        self.commit_change()
+        code, out = self.run_prep("open", self.draft())
+        self.assertEqual(code, 0, out)
+        self.assertRegex(self.created()[-1], r"--head feat/x --base stage$")
+
+    def fork(self, owner_view):
+        fork = self.tmp / "fork.git"
+        self.git("init", "-q", "--bare", str(fork), cwd=self.tmp)
+        self.git("remote", "add", "mine", "git@github.com:someone/app.git")
+        self.git("config", f"url.{fork}.insteadOf", "git@github.com:someone/app.git")
+        self.fake_gh('if [ "$1 $2 $3" = "repo view someone/app" ]; then ' + owner_view + "; exit; fi\n"
+                     + GH_LIKE.format(repo="""echo '{"nameWithOwner":"acme/app","defaultBranchRef":{"name":"main"}}'"""))
+
+    def test_a_fork_head_carries_its_owner(self):
+        self.fork("""echo '{"nameWithOwner":"someone/app"}'""")
+        self.commit_change()
+        code, out = self.run_prep("open", self.draft(), "--remote", "mine")
+        self.assertEqual(code, 0, out)
+        self.assertRegex(self.created()[-1], r"--head someone:feat/x --base main( |$)")
+
+    def test_an_organization_fork_gets_no_head(self):
+        self.fork("""echo '{"nameWithOwner":"someone/app","isInOrganization":true}'""")
+        self.commit_change()
+        gh = self.bin / "gh"  # gh looks at the upstream's remote, not only origin
+        gh.write_text(gh.read_text().replace("refs/remotes/origin/$(git branch --show-current)", "@{upstream}"))
+        code, out = self.run_prep("open", self.draft(), "--remote", "mine")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(self.git("rev-parse", "refs/remotes/mine/feat/x"), self.git("rev-parse", "HEAD"))
+        self.assertNotIn("--head", self.created()[-1])
+        self.assertRegex(self.created()[-1], r"--base main( |$)")
+
+    def test_a_renamed_repo_is_not_a_fork(self):
+        self.fork("""echo '{"nameWithOwner":"acme/app"}'""")
+        self.commit_change()
+        self.assertEqual(self.run_prep("open", self.draft(), "--remote", "mine")[0], 0)
+        self.assertRegex(self.created()[-1], r"--head feat/x --base main( |$)")
+
+    def test_start_measures_against_the_pr_base(self):
+        self.environment("- Base branch: `stage`")
+        self.branch()
+        self.write("a.py", "x = 1\n")
+        _, out = self.run_prep("start")
+        self.assertIn("base: stage", out)
+        self.assertIn("git fetch origin +refs/heads/stage:refs/remotes/origin/stage", out)
+        self.git("fetch", "-q", "origin", "+refs/heads/stage:refs/remotes/origin/stage")
+        _, out = self.run_prep("start")
+        self.assertIn("base origin/stage", out)
+        self.assertNotIn("git fetch origin", out)
+
+
 class Open(Repo):
     def test_pushes_opens_and_prints_the_pr_line(self):
         self.commit_change()
@@ -525,7 +711,7 @@ class ReviewPolicy(Repo):
                 self.fake_gh(self.GH)
                 code, out = self.run_prep("open", self.draft())
                 self.assertEqual(code, 0, out)
-                self.assertRegex(self.gh_log().splitlines()[-1], r"^pr create --title 제목 한 줄 --body-file -$")
+                self.assertRegex(self.gh_log().splitlines()[-1], r"^pr create --title 제목 한 줄 --body-file - --head feat/p\d --base main$")
                 self.assertNotIn("requested:", out)
                 (self.tmp / "gh.log").unlink()
 
@@ -879,6 +1065,39 @@ class Preview(Repo):
         p = subprocess.run([sys.executable, str(SCRIPT), "preview", draft, "--write", *flags], cwd=self.repo, env=self.env,
                            input=text, capture_output=True, text=True)
         return p.returncode, p.stdout + p.stderr
+
+    def test_the_base_that_was_shown_is_the_one_that_opens(self):
+        self.setting()
+        self.git("push", "-q", "origin", "main:stage")
+        self.commit_change()
+        self.fake_gh(self.CREATED)
+        draft = self.draft()
+        self.assertEqual(self.record(draft)[0], 0)
+        code, out = self.run_prep("open", draft, "--base", "stage")
+        self.assertEqual(code, 1, out)
+        self.assertIn("the PR's base (main → stage)", out)
+        self.assertFalse(self.pushed())
+        self.assertIn("\nbase: stage\n", self.run_prep("preview", draft, "--base", "stage")[1])
+        self.assertEqual(self.record(draft, "--base", "stage")[0], 0)
+        self.assertIn("preview: prepared", self.run_prep("start")[1])
+        self.assertIn("open it with `--base stage`", self.run_prep("start")[1])
+        self.assertEqual(self.run_prep("open", draft)[0], 1)
+        code, out = self.run_prep("open", draft, "--base", "stage")
+        self.assertEqual(code, 0, out)
+        self.assertRegex(self.gh_log(), r"pr create .*--base stage")
+
+    def test_a_record_without_a_base_still_opens(self):
+        self.setting()
+        self.commit_change()
+        self.fake_gh(self.CREATED)
+        draft = self.draft()
+        self.record(draft)
+        record = next((self.repo / ".git" / "gbase").glob("preview-*.json"))
+        state = json.loads(record.read_text(encoding="utf-8"))
+        del state["base"]
+        record.write_text(json.dumps(state), encoding="utf-8")
+        code, out = self.run_prep("open", draft, "--base", "stage")
+        self.assertEqual(code, 0, out)
 
     def states(self):
         return [json.loads(f.read_text(encoding="utf-8")) for f in (self.repo / ".git" / "gbase").glob("preview-*.json")]
