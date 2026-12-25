@@ -239,7 +239,7 @@ CI 시크릿(`POSTHOG_CLI_TOKEN`, `POSTHOG_PROJECT_ID`)은 `/gapp:cicd`가 깐 �
   `.LemonSegmentedButton__option--selected` 로 실제 선택값을 확인한다 — 스크린샷으로 눈으로도 본다.
 - 그 검색창에 `fillInput` 은 기존 값을 **덮지 않고 이어붙인다.** X 버튼으로 비우고 `typeText` 한다.
 - 회사/개인 계정이 갈려 있으면 브라우저가 엉뚱한 org로 붙는다 → `gbase:ego-profile`.
-- 발급 화면은 **재인증**을 요구한다. 비밀번호·OAuth는 유저 몫이므로 그 지점에서 넘긴다.
+- 발급 화면은 **재인증**을 요구한다. 비밀번호·인증 코드는 유저 몫이므로 그 지점에서 넘긴다(동의·확인 버튼은 직접 누른다 → `gbase:ego-profile`).
 - 키는 **생성 직후 한 번만** 보인다. 읽는 즉시 `.env.local` 에 쓰고 로그·채팅에 값을 남기지 않는다.
 
 ## 8. 이벤트 택소노미 — 문자열을 직접 쓰지 않는다
