@@ -41,7 +41,8 @@ A parent-folder `CLAUDE.md` doesn't do this: `gbase-run` worktrees live under `$
 | Draft or ready | settings only | ready, unless `--draft` was passed |
 | Preview before the PR | settings only; `ship-prep` reads the environment file's `before the PR: preview` line ([environment.md](environment.md)) | none: the PR opens |
 | Replies on the PR | settings only; `pr-status` reads the environment file's `review replies: draft` line ([environment.md](environment.md)) | posted: monitor replies to each comment it handles |
-| Base branch | `gh repo view --json defaultBranchRef` (`origin/HEAD`) | `origin/main`, then `origin/master` |
+| Base branch | settings, then `gh repo view --json defaultBranchRef` (`origin/HEAD`). `ship-prep` reads the branch's `gh-merge-base` git config, then the environment file's `Base branch:` line, itself; a base the request, the repo's own rules, or that line's note picks instead (`hotfix/*` → `main`) goes to `open`, and to `preview` before it, as `--base <branch>` | `origin/main`, then `origin/master` |
+| Merging without being asked | settings only; `pr-status` reads the environment file's `merge without asking: screen flow unchanged` line ([environment.md](environment.md)) | never: a merge is asked for |
 | Merge method, branch deletion | `gh repo view --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed,deleteBranchOnMerge`, then recent merges | squash, `--delete-branch` |
 | Screenshots in a PR | settings only | uploaded to the repo's `gbase-assets` branch |
 
