@@ -45,6 +45,11 @@
         "plugins/base/skills/monitor/references/merge.md"
       ]
     },
+    "merge-scope": {
+      "note": "the environment file lets a PR merge without being asked for (`merge without asking: screen flow unchanged`) and pr-status printed `next: merge`; a run without the line reads nothing more",
+      "limit": null,
+      "reads": ["plugins/base/skills/monitor/references/merge-scope.md", "plugins/base/skills/monitor/references/merge.md"]
+    },
     "merge": {
       "note": "go --draft or --merge, or a finding review deferred",
       "limit": null,

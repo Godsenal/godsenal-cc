@@ -25,7 +25,7 @@ Keep the current branch's PR moving until merge or close. Auto-triggering starts
 The PR's state comes from one script (`scripts/pr-status` in this skill's directory), not from `gh` calls of your own. Its `next:` lines say what to handle, in order:
 
 ```bash
-"${CLAUDE_SKILL_DIR}/scripts/pr-status" --start    # the first sweep; add --merge when invoked with it, --hold-replies / --post-replies when asked not to / to reply
+"${CLAUDE_SKILL_DIR}/scripts/pr-status" --start    # the first sweep, with any --merge, --no-merge, --hold-replies, --post-replies given
 ```
 
 1. Run it. Pre-existing comments are in that first output: handle every `next:` line before waiting.
@@ -44,7 +44,7 @@ Per `next:` line:
 | `wait` | Nothing to do yet. |
 | `settled` | With `--draft` or `--merge`, read [merge.md](references/merge.md); otherwise keep watching for reviews. |
 
-Any other `next:` line (`notes`, `unstarted`, `done`, and under `--until-settled` `give up` and `limit`) says what to do itself.
+Any other `next:` line (`merge`, `notes`, `unstarted`, `done`, and under `--until-settled` `give up` and `limit`) says what to do itself.
 
 A `replies: draft` line → read [held-replies.md](references/held-replies.md) before any comment: nothing is posted.
 

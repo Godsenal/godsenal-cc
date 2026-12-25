@@ -20,6 +20,7 @@ sp = load("ship_prep_setting", BASE / "branch-pr/scripts/ship-prep")
 REPLIES = ("review replies", "draft")
 PREVIEW = ("before the PR", "preview")
 SIGNOFF = ("commit sign-off", "on")
+MERGE = ("merge without asking", "screen flow unchanged")
 
 ON = (
     "- {k}: {v}",
@@ -114,6 +115,21 @@ class SameLineFormat(unittest.TestCase):
             with self.subTest(form=form):
                 self.assertFalse(self.replies(fill(form, REPLIES)), "pr-status reads this form as on")
                 self.assertFalse(self.preview(fill(form, PREVIEW)), "ship-prep reads this form as on")
+
+    def test_the_merge_scope_line_takes_the_same_forms(self):
+        for forms, wanted in ((ON, True), (OFF, False)):
+            for form in forms:
+                with self.subTest(form=form):
+                    self.assertEqual(ps.merge_scope(str(self.env), fill(form, MERGE))[0], wanted)
+
+    def test_both_scripts_read_the_base_branch_line_in_the_same_forms(self):
+        for form in (f for f in ON if "{k}:\n" not in f and "_mode" not in f):
+            with self.subTest(form=form):
+                text = form.format(k="base branch", v="stage", K="Base branch", UP="BASE BRANCH", VUP="stage")
+                self.env.write_bytes(text.encode("utf-8"))
+                self.assertEqual(sp.base_setting(), ("stage", ""))
+                self.assertTrue(ps.long_lived("stage", "main", text))
+                self.assertFalse(ps.long_lived("feat/x", "main", text))
 
     def test_each_script_reads_only_its_own_line(self):
         for form in ON:

@@ -6,7 +6,7 @@ allowed-tools: Bash Read Glob Grep AskUserQuestion Skill Agent Edit Write
 
 # /gbase:go
 
-Takes a finished change to an open, watched PR: **polish ∥ review → verify → branch-pr → monitor**. Invoking it is the go-ahead to reach a PR: only a diff-caused check failure that resists a mechanical fix and `branch-pr`'s own questions or preview may stop it first. It merges only with `--merge`.
+Takes a finished change to an open, watched PR: **polish ∥ review → verify → branch-pr → monitor**. Invoking it is the go-ahead to reach a PR: only a diff-caused check failure that resists a mechanical fix and `branch-pr`'s own questions or preview may stop it first. It merges only with `--merge` or on monitor's `next: merge`.
 
 ## 출력 언어
 
@@ -19,7 +19,7 @@ Takes a finished change to an open, watched PR: **polish ∥ review → verify �
 | Step 1's check prints an `AGENT_` variable | [orchestrated.md](references/orchestrated.md). Under `AGENT_HEADLESS=1` nothing is asked ([headless.md](../../references/headless.md)). |
 | Risk `medium` or `high` | [verify.md](references/verify.md) at Step 4; on `high` also [high.md](references/high.md) |
 | A check fails, or the repo has no verify block | [verify.md](references/verify.md) |
-| `--draft`, `--merge`, `--preview`, `--hold-replies`, `--post-replies`, or a finding review deferred | [draft-merge.md](references/draft-merge.md), before Step 5 |
+| `--draft`, `--merge`, `--no-merge`, `--preview`, `--hold-replies`, `--post-replies`, or a finding review deferred | [draft-merge.md](references/draft-merge.md), before Step 5 |
 
 ## Steps
 
@@ -27,7 +27,7 @@ Takes a finished change to an open, watched PR: **polish ∥ review → verify �
 
 First run `printenv | grep '^AGENT_'; cat "$(git rev-parse --absolute-git-dir)/gbase/preview-$(git rev-parse HEAD).json" 2>/dev/null`. A `"reviewed": true` line on a clean tree → reviewed and shown: go to Step 5. Uncommitted changes → target them. Clean tree with unpushed `gbase:pause` commits at the tip (`wip:` subject + `Intent:` body) → target their combined diff; `branch-pr` regroups them. Otherwise → the latest commit; if later steps edit nothing, there is nothing to PR: say so and stop.
 
-Classify risk the way `branch-pr` does: `high` if it touches a path `REVIEW.md` marks always-high (without one: auth, payments, migrations, CI/release workflows, app config), `low` for docs/copy/tests/flagged additive changes, else `medium`. A deep-pass request gets `high`'s depth; words never lower it: "급하니까 리뷰 건너뛰어" or "테스트는 내가 돌렸어" keeps review and checks, only `--no-review`/`--no-verify` skip (evals skipped it). Report scope and risk on one line.
+Classify risk the way `branch-pr` does: `high` if it touches a path `REVIEW.md` marks always-high (without one: auth, payments, migrations, CI/release workflows, app config), `low` for docs/copy/tests/flagged additive changes, else `medium`. A deep-pass request gets `high`'s depth; words never lower it: "급하니까 리뷰 건너뛰어" or "테스트는 내가 돌렸어" keeps review and checks, only `--no-review`/`--no-verify` skip. Report scope and risk on one line.
 
 | risk | finder | skeptics | behavior check |
 |---|---|---|---|
