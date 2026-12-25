@@ -35,6 +35,8 @@ BLOCKED = {
     "cd inside the repo": "cd sub && gh pr create --fill",
     "cd to the toplevel": 'cd "$(git rev-parse --show-toplevel)" && gh pr create --fill',
     "cd to pwd": 'W=$(pwd); cd "$W" && gh pr create --fill',
+    "back to a saved pwd": 'W=$(pwd); cd /tmp; cd "$W" && gh pr create --fill',
+    "ansi-c quoted script": "bash -c $'true\\ngh pr create --fill'",
     "ansi-c quoted body": "gh pr create -t t -b $'it\\'s\\nok'",
     "after an ansi-c quoted message": "git commit -m $'don\\'t' && gh pr create --fill",
     "cd out in a subshell only": "(cd /tmp && ls) ; gh pr create --fill",

@@ -19,6 +19,7 @@ SHELLS = {"sh", "bash", "zsh", "dash"}
 ASSIGNMENT = re.compile(r"([A-Za-z_]\w*)=(.*)", re.S)
 VARIABLE = re.compile(r"\$(?:(\w+)|\{(\w+)\})")
 ANSI_C_QUOTED = re.compile(r"\$'((?:[^'\\]|\\.)*)'", re.S)
+ANSI_C_ESCAPES = {"n": "\n", "t": "\t", "'": "'", '"': '"', "\\": "\\"}
 HEREDOC = re.compile(r"<<(-?)[ \t]*((?:'[^'\n]*'|\"[^\"\n]*\"|\\.|[^\s'\"\\;&|<>()])+)")
 REDIRECTION = re.compile(r"&>>?|<<<|[<>]{1,2}[&|]?")
 
@@ -75,7 +76,7 @@ class Shell:
                 text, i = self.expand(s, i + 1, '"')
                 word = (word or "") + text
             elif m := ANSI_C_QUOTED.match(s, i):
-                word, i = (word or "") + m.group(1), m.end()
+                word, i = (word or "") + re.sub(r"\\(.)", lambda e: ANSI_C_ESCAPES.get(e[1], e[0]), m.group(1), flags=re.S), m.end()
             elif c in "$`":
                 text, i = self.substitution(s, i)
                 word = (word or "") + text
@@ -168,7 +169,7 @@ class Shell:
         if s.startswith("$(", i):
             end = self.nested(s, i + 2, ")")
             here = re.fullmatch(r"\s*(pwd|git rev-parse --show-toplevel(\s+2>\s*/dev/null)?)\s*", s[i + 2:end - 1])
-            return ("." if here else RUNTIME_ONLY), end
+            return (self.dir or RUNTIME_ONLY if here else RUNTIME_ONLY), end
         if m := VARIABLE.match(s, i):
             name = m.group(1) or m.group(2)
             return self.vars.get(name, os.environ.get(name, RUNTIME_ONLY)), m.end()
