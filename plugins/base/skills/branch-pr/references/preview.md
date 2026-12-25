@@ -19,7 +19,7 @@ Steps 2 to 4 as written (branch, commits, compat-check, the draft and its unslop
 EOF
 ```
 
-The first call checks the draft and prints `ship: local …`, `PR 본문 초안: …`, `preview: <file>`, the title, the commits, and each file's line counts. The second saves the text to that file, outside every repo (`~/.gbase/previews/`), and records HEAD, the draft, and the tree as what was shown. Add `--reviewed` to it when `go`'s Steps 2 to 4 ran for this commit in this session: a later `/gbase:go` then skips them. Without it (`/gbase:branch-pr` on its own) a later `go` reviews first.
+The first call checks the draft and prints `ship: local …`, `PR 본문 초안: …`, `preview: <file>`, the title, the commits, and each file's line counts. The second saves the text to that file, outside every repo (`~/.gbase/previews/`), and records HEAD, the draft, and the tree as what was shown. Add `--reviewed` to it when `go`'s Steps 2 to 4 ran for this commit in this session: a later `/gbase:go` then skips them. Without it (`/gbase:branch-pr` on its own) a later `go` reviews first. A PR that will open with `--base <branch>` gets the same flag on both calls: `open` refuses a base other than the one that was shown.
 
 ## The preview
 
@@ -68,7 +68,7 @@ Save it with `--write` and print the same text in the reply; a link to the file 
 
 One `AskUserQuestion`: **PR 열기** / **초안 PR로 열기** / **여기서 멈춤** (고칠 것을 말하면 고치고 다시 보여 준다).
 
-- **PR 열기, 초안 PR로 열기.** Upload the local screenshots now (`ship-prep assets`, then rewrite their links), run `ship-prep open <draft>` (`--draft` for the draft), and go on from Step 5 as written: the `pr:` line, the write-back, and under `go` its Step 6. No review or check runs again. If `open` refuses because the commit, the tree, or the draft is not what was shown, go to After a change. In a later session `go` no longer knows what its review left: the preview's 남긴 것 rows are the deferred findings `--merge` waits on, and Step 6 runs monitor without `--no-review`.
+- **PR 열기, 초안 PR로 열기.** Upload the local screenshots now (`ship-prep assets`, then rewrite their links), run `ship-prep open <draft>` (`--draft` for the draft, the preview's `--base` when it had one), and go on from Step 5 as written: the `pr:` line, the write-back, and under `go` its Step 6. No review or check runs again. If `open` refuses because the commit, the tree, the draft, or the base is not what was shown, go to After a change. In a later session `go` no longer knows what its review left: the preview's 남긴 것 rows are the deferred findings `--merge` waits on, and Step 6 runs monitor without `--no-review`.
 - **여기서 멈춤.** End with `ship: local …`, `PR 본문 초안: …`, and `preview: <file>` at column 0, and say that `/gbase:go` on this branch comes back to this question. When files were left uncommitted on purpose (`--partial`), say `/gbase:branch-pr` instead: `go` takes an uncommitted tree as the change to review.
 - **A fix the user names** → After a change.
 
