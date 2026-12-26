@@ -27,7 +27,20 @@ Where each rule in [SKILL.md](../SKILL.md) comes from. The user's words are verb
 | 10 | 10-16 · 솜이랑 | "AI slop이 너무 많은데? 앱 디자인 관련이나 ai slop 없애는 스킬 해서 적용해야할거같고" |
 | 10 | 10-24 · BestFrame | "감도 높게 만들고싶고, AI가 내 취향을 학습한다는것도 살짝 강조되면 좋을 것 같음" |
 | 11 | 10-19 · 솜이랑 → BestFrame | "앱스토어에 있는 사진 무슨 우주인 있는거 너무 별론데? 동물사진이나 여행 사진 같은걸로" / "여행에서 찍은 여자사진 같은걸로 하는게 좋을거같은데. 주사용층이 그럴테니까" |
+| 1, 3, 4, 5, 10, screen.md | 12-26 · cross-app | "매우좋은내용임" / "빼는게 좋은것 포함해서 싹 적용해" (on [deslop-ui](https://github.com/gwevans/skills), see below) |
 | Design options | 10-25 · harness | "시안줄때는 항상 html로 빠르게 목업만들어서 주는 방식" |
+
+### 2026-12-26: deslop-ui, all of it
+
+The user read `deslop-ui` and asked for every rule in it, the four we had suggested leaving out included. The rules are in [screen.md](../../design/references/screen.md), written in our own words (origin and license: [design's sources](../../design/references/sources.md)). Where one met an older line here, the new decision replaced it:
+
+- A side explanation that still helps goes in a tooltip (rule 1). Deleting it comes first, and a tooltip doesn't fix a confusing layout.
+- An input's format or limit sits in its one label, not on a line beside it (rule 1).
+- An upsell that was asked for or already exists may use color, repeat its button, and show what is locked (rule 3). Adding one unasked is still out.
+- An empty state says what the user will get (rule 4), and a long list starts short (rule 5).
+- Gradients, emoji as icons, and sparkle icons are out everywhere, not only the purple ones or the ones for AI (rule 10).
+- Text fills the page container, and charts use straight lines and square marks (screen.md).
+- A design rule the project wrote down wins over these.
 
 ## External references
 
@@ -39,7 +52,7 @@ Where each rule in [SKILL.md](../SKILL.md) comes from. The user's words are verb
 | 1, 3 | [토스피드, 토스는 왜 단순함에 집착할까?](https://toss.im/tossfeed/article/importance-simplicity) | "별다른 설명 없이도 원하는 일을 끝낼 수 있는 매끄럽고 빠른 경험을 만드는 게 궁극적인 사용자 경험의 목표입니다." "경고 문구를 화면에 채워 넣기 보다는 고객이 실수를 했을 때만 무엇이 잘못되었는지 알려주고" |
 | 1 | [토스피드, UX Writer 인터뷰](https://toss.im/tossfeed/article/uxwriter-interview) | 잡초 뽑기: "아무런 기능을 하지 않는 단어 … 제거해도 의미 전달에 문제가 없어요." (sentence-level filler, not UI captions) |
 | 1 | [Coding Horror, Happy Talk Must Die](https://blog.codinghorror.com/happy-talk-must-die/) | quoting Krug: "You can – and should – eliminate as much happy talk as possible." |
-| 1 (exceptions) | [Apple HIG, Writing](https://developer.apple.com/design/human-interface-guidelines/writing) | "use hint or placeholder text so people know how to format the information." "Provide clear next steps on any blank screens." Errors: "display it as close to the problem as possible" |
+| 1 (exceptions) | [Apple HIG, Writing](https://developer.apple.com/design/human-interface-guidelines/writing) | "use hint or placeholder text so people know how to format the information." (since 2026-12-26 the format goes in the label) "Provide clear next steps on any blank screens." Errors: "display it as close to the problem as possible" |
 
 ## X posts
 
@@ -47,7 +60,7 @@ Opened and read in the user's logged-in browser on 2026-10-30 (dates UTC). @ding
 
 | Rule | Post | What it says |
 |---|---|---|
-| 1 | [@DenisJeliazkov, 2025-11-03](https://x.com/DenisJeliazkov/status/1985361405663711480) | "If your UI needs a tooltip, it's not done." |
+| 1 | [@DenisJeliazkov, 2025-11-03](https://x.com/DenisJeliazkov/status/1985361405663711480) | "If your UI needs a tooltip, it's not done." (since 2026-12-26 this holds for what the user needs in order to act; a side explanation may be a tooltip) |
 | 1 | [@Av1dlive, 2026-10-23](https://x.com/Av1dlive/status/2113673617422848244) | "cut helper text that compensates for confusing layouts. fix the layout." / "place necessary decisions where the user already expects to make them." |
 | 1, 3 | [@Pixy7Crypto, 2026-10-24](https://x.com/Pixy7Crypto/status/2114190221658948075) | "필요 없는 버튼, 문구 그냥 다 삭제하세요 진짜 필요한 기능 1~2개만 남기면 됩니다." |
 | 1 | [@juneLeee, 2026-04-08](https://x.com/juneLeee/status/2041724855112929367) | (토스 가이드 소개) "CTA 버튼만 보고도 다음 행동을 예상할 수 있어야 한다." |

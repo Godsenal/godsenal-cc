@@ -83,24 +83,25 @@ Core productivity tools for Claude Code — skill discovery, autonomous branch/P
 
 **design-taste** (skill, model-invocable) — The user's own UI/UX taste, collected from their design feedback, loaded whenever a screen, component, onboarding, empty/loading state, on-screen copy, icon, or store screenshot is built or reviewed.
 
-- The UI leads the action (placement, a selected default, a peeking next card) instead of a caption that explains it; text stays only for input formats, money or irreversible consequences, errors, and an empty state's next step
+- The UI leads the action (placement, a selected default, a peeking next card) instead of a caption that explains it; text stays only for an input's format (in its one label), money or irreversible consequences, errors, and what an empty state gives and its next step; a side explanation that still helps is a tooltip
 - Interactive onboarding placed where the user would otherwise wait; no feature, share button, or selling point nobody asked for; a redesign that visibly changes something; a reference's feel without copying its layout
+- Loads [`screen.md`](plugins/base/skills/design/references/screen.md) for any edit that changes what is on a screen: words, clutter, upsells, layout, behavior, consistency, and charts. A design rule the project wrote down wins over both
 - Platform details count as done: safe areas, keyboard, the smallest screen, skeletons, current iOS materials, light and dark; screenshots before calling a screen done
-- Each rule cites the user's words in [`references/sources.md`](plugins/base/skills/design-taste/references/sources.md) with external references; new design feedback is reported as a `교훈: design-taste — …` line for a `work` run to ship. `design`, `mockup`, and gapp's `design` load it first
+- Each rule cites the user's words in [`references/sources.md`](plugins/base/skills/design-taste/references/sources.md) with external references; new design feedback is reported as a `교훈: design-taste — …` line for a `work` run to ship. `design`, `mockup`, and gapp's `design` load it before drawing
 - Triggers from its description alone, with no hook. When many skills are installed, Claude Code lists rarely used skills by name only, so on an account where it has never run it can be skipped until it is invoked once (by name, or through `mockup` or either `design`); after that its description stays listed
 
 **design** (skill, model-invocable) — The guide for UI work: sizes the request, runs only the steps that size needs, and ends by looking at the rendered screen. Works with no outside design skill installed.
 
-- A tweak is built and looked at; an improvement follows the look that is there; a new screen, landing page, or full redesign also gets references (`design-refs`) and a settled look written to `DESIGN.md` and tokens; a check looks first, fixes what is broken, and proposes the rest; a given design is built as given
-- Building always goes through `design-taste`, whose rules win over the references here and over any outside design skill (`impeccable`, `design-taste-frontend`, …)
-- Standards for the look, type and space, motion, and landing pages live in `references/`, each read only when the work touches it, written in gbase's own words with their [sources](plugins/base/skills/design/references/sources.md)
+- A tweak is built and looked at, on sibling pages too; an improvement follows the look that is there; a new screen, landing page, or full redesign also gets references (`design-refs`) and, when the project has no look or the request replaces it, one written to `DESIGN.md` and tokens; a check looks first, goes through `screen.md` section by section, fixes what breaks a rule, and proposes what would take content off or change the structure; a large redesign draws three options and waits for a pick when a design tool is connected; a given design is built as given
+- Unless a design is given, building goes through `design-taste`. Its rules win over the references here and over any outside design skill (`impeccable`, `design-taste-frontend`, …), and give way to a design rule the project wrote down
+- Standards for the screen itself, the look, type and space, motion, and landing pages live in `references/`, written in gbase's own words with their [sources](plugins/base/skills/design/references/sources.md); all but the first are read only when the work touches them
 - An app screen keeps the structure people already know for that kind of screen, takes its form from what the user came to find out (a change over time is a chart along time), and groups mixed settings-like rows visibly instead of with hairlines alone
-- The check covers a small and a wide width, dark mode, very long and enlarged text, control size and focus, controls hidden by the keyboard or a fixed bar, contrast, and empty and failed data; a screen that couldn't be run is reported as not looked at
+- The check covers a small width, a 14-inch laptop, and a wide width, dark mode, very long and enlarged text, control size and focus, controls hidden by the keyboard or a fixed bar, contrast, and empty and failed data; a screen that couldn't be run is reported as not looked at
 - `/gbase:mockup` is offered for a new screen, never called. `design-taste` sends big UI work here, which is also how `work` reaches it. gapp's `design` still decides an app's look with you; this skill follows the `DESIGN.md` it wrote
 
 **design-refs** (skill, model-invocable) — Looks at how real apps and sites solved a screen before a new one is drawn or an old one fully redesigned. Read-only.
 
-- One question first, then 5–8 screens opened in the browser and read from screenshots: Mobbin's public pages for app screens, live sites first for landings, about two from another field
+- One question first, then 5–8 screens opened and read from screenshots: for app screens a connected design-research MCP when there is one, else Mobbin's public pages; for landings, live sites first; about two from another field
 - Reports the question, what was seen (name, link, one line each), two or three things to take and why, what not to take, what the product already does better, and what stayed closed
 - Never signs up, logs in, or pays, and never reports a screen it didn't see; with no browser it says so and lists nothing. Captures stay in a temporary folder, documents get links
 - `design` calls it before a new screen or a full redesign; gapp's `kickoff` and `design` suggest it when picking reference apps

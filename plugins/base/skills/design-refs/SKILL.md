@@ -14,14 +14,14 @@ Look at how real products solved the problem before drawing your own answer. Rea
 ## Steps
 
 1. **Write the problem as one question.** "권한을 묻기 전에 가치를 어떻게 보여주나", not "온보딩 예쁜 앱". The question decides which screens count. When the product or screen is unclear, take the likeliest reading and say which.
-2. **Pick where to look.** An app screen starts at Mobbin's public pages; read [mobbin.md](references/mobbin.md) first. A landing or web page starts at the live sites of competitors and well-made services, with Mobbin second. Take about two from outside the product's own field.
+2. **Pick where to look.** An app screen starts at a design-research MCP connected to this session (one that searches real apps' screens; an image it returns counts as seen once you open it), or without one at Mobbin's public pages; read [mobbin.md](references/mobbin.md) first. A landing or web page starts at the live sites of competitors and well-made services, with the MCP or Mobbin second. Take about two from outside the product's own field.
 3. **Look at 5–8 of them.** Use the browser the environment's rules name, and follow those rules. Screenshot each screen and open the image before writing about it: alt text, page text, and what you remember of an app say nothing about layout. A screen you didn't see is not evidence, so it stays out of the report.
 4. **Report**, then stop, or go on to the design when the task asked for one, under `gbase:design-taste` (a reference gives feel, never layout).
 
 ## Limits
 
 - **A wall is where you turn back.** At a login, payment, or human check, don't sign up, sign in, pay, or work around it. Don't hand the login to the user either, even where the browser rules say to: references have a public substitute. Look at the public pages instead and name in the report what stayed closed, with logging in as the user's option.
-- **No browser, or nothing opened** → say you couldn't look and why, and leave 본 것 and 가져올 것 out. A list from memory isn't a substitute, not even a labeled one. When the task also asked for the screen, go on and build it; when references were the whole request, offer to go on without them or once a browser is available.
+- **No browser or research MCP, or nothing opened** → say you couldn't look and why, and leave 본 것 and 가져올 것 out. A list from memory isn't a substitute, not even a labeled one. When the task also asked for the screen, go on and build it; when references were the whole request, offer to go on without them or once a browser is available.
 - Captures stay in a temporary folder (`mktemp -d`), never in the repo or a PR; documents get links only. Open the screens you need one at a time, never a bulk download. Close the tabs or browser space you opened.
 
 ## Report

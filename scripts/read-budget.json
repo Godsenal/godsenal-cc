@@ -90,9 +90,9 @@
       "reads": ["plugins/base/references/environment.md"]
     },
     "ui": {
-      "note": "a change to what a user sees",
+      "note": "a change to what a user sees; screen.md for an edit that changes what is on the screen",
       "limit": null,
-      "reads": ["plugins/base/skills/design-taste/SKILL.md"]
+      "reads": ["plugins/base/skills/design-taste/SKILL.md", "plugins/base/skills/design/references/screen.md"]
     },
     "design-refs": {
       "note": "a new screen or a full redesign; mobbin.md only for an app screen",
@@ -100,9 +100,9 @@
       "reads": ["plugins/base/skills/design-refs/SKILL.md", "plugins/base/skills/design-refs/references/mobbin.md"]
     },
     "design": {
-      "note": "UI work sized new screen, landing page, or full redesign; its references are read one at a time, only when the work touches them (landing.md and direction.md stand in for the largest case)",
+      "note": "UI work sized new screen, landing page, or full redesign; its references past screen.md are read one at a time, only when the work touches them (landing.md and direction.md stand in for the largest case)",
       "limit": null,
-      "reads": ["plugins/base/skills/design/SKILL.md", "plugins/base/skills/design/references/direction.md", "plugins/base/skills/design/references/landing.md"]
+      "reads": ["plugins/base/skills/design/SKILL.md", "plugins/base/skills/design/references/screen.md", "plugins/base/skills/design/references/direction.md", "plugins/base/skills/design/references/landing.md"]
     },
     "deltas": {
       "note": "one of go's parallel stages changed something the other never read (stage-delta's next: names the file); a run where neither did reads nothing more",

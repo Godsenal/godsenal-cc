@@ -605,6 +605,12 @@ CONTRACTS = [
         ("`/gbase:mockup <request>`", [skill("design")]),
         ("`gbase:design`", ["plugins/base/skills/work/references/workers.md", "plugins/app/skills/design/SKILL.md", "plugins/app/skills/landing/SKILL.md"]),
     ]),
+    Contract("screen-rules",
+             "screen.md holds the rules for every screen edit and check; work, workers, and mockup load only design-taste, so it names the file as design does, and both say a rule the project wrote down wins", [
+        ("references/screen.md", [skill("design"), skill("design-taste")]),
+        ("a design rule the project wrote down", [skill("design"), skill("design-taste")]),
+        ("a rule the project wrote down", ["plugins/base/skills/design/references/screen.md"]),
+    ]),
     Contract("design-refs",
              "design runs the reference step before a new screen or a full redesign; workers get the report instead of repeating it, and gapp's design and kickoff suggest it", [
         ('Skill(skill: "gbase:design-refs")', [skill("design")]),
