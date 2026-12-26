@@ -10,14 +10,14 @@ Then place it by what the visitor came to do:
 
 - **Doing a task** (app screens, settings, dashboards): familiar structure and controls. The idea shows in type, color, density, and one signature element that only this product has. Color goes to data, state, and the one main action.
 - **Deciding** (landing, pricing): the idea may shape the whole page.
-- **Reading** (docs, help): measure and rhythm come first.
+- **Reading** (docs, help): type size, line height, and rhythm come first; the text fills the page container.
 
 ## What to decide
 
 | | Decide | Avoid |
 |---|---|---|
 | Idea | one sentence, plus what it rules out | "깔끔하고 모던하게": it excludes nothing |
-| Color | a ground, a surface, two or three inks, one accent, and success, warning, and danger as roles; light, dark, or both from where it is used | the category's usual color, a purple gradient, a tinted grey that reads as dirty, pure black under long text |
+| Color | a ground, a surface, two or three inks, one accent, and success, warning, and danger as roles; light, dark, or both from where it is used (an existing app keeps its default unless the user asked to change it) | the category's usual color, a gradient, a tinted grey that reads as dirty, pure black under long text |
 | Type | one family, or two with separate jobs; a face that covers the product's language, so Korean UI gets one drawn for 한글 | a Latin face that lets 한글 fall back to the system font |
 | Space | a 4-based scale, a density, one radius rule by element size | the same padding and radius on everything |
 | Motion | calm or lively, one duration set, one easing | deciding it per component |
