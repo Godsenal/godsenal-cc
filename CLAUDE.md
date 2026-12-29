@@ -18,6 +18,7 @@ scripts/bench/run                   fixed work tasks (fixtures/<task>/: low, med
 scripts/read-budget.py              characters a PR run loads into its main session, per route, and the session-start fixed part (hook text plus every listed gbase name and description); limits in scripts/read-budget.json (check.py enforces); tests in scripts/test_read_budget.py
 scripts/triggers.py                 deterministic trigger check: TF-IDF over the skill listing, prompts in plugins/base/evals/triggers.json (train to tune a description on, held-out test that check.py judges); check.py prints its `triggers: rank1 N/M (P%)` line; tests in scripts/test_triggers.py
 scripts/test_ship_prep.py, test_pr_status.py, test_added_comments.py, test_stage_delta.py   tests for the scripts the skills run: skills/branch-pr/scripts/ship-prep, skills/monitor/scripts/pr-status, skills/polish/scripts/added-comments, skills/go/scripts/stage-delta
+scripts/test_eval_graders.py        the eval graders that read a trace: a step before the first change to a file, however the run writes it (Edit, Write, Bash), and a reference opened, not linked
 scripts/pstack-sync.py              follows pstack (cursor/plugins): --check / --apply / --verify; lock, upstream snapshots, pending diffs in scripts/pstack/; tests in scripts/test_pstack_sync.py
 scripts/refs-watch.py               watches other skill repos: --check / --update against scripts/refs/lock.json (head sha, SKILL.md blob shas); tests in scripts/test_refs_watch.py
 ```
