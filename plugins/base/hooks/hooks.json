@@ -22,6 +22,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I \"${CLAUDE_PLUGIN_ROOT}/hooks/stale-session.py\" 2>/dev/null || exit 0",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

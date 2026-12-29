@@ -8,7 +8,7 @@ A Claude Code plugin marketplace (`godsenal`) with three plugins — `gbase` (de
 .claude-plugin/marketplace.json     registry — one entry per plugin, with version
 plugins/base/  → gbase              .claude-plugin/plugin.json, skills/<name>/SKILL.md (+ references/, scripts/), commands/*.md (legacy), evals/ (claude plugin eval cases),
                                     references/ (rules several skills share), .claude-plugin/factory.json (orchestrator slots),
-                                    agents/*.md (subagent types, registered as gbase:<name>), hooks/ (SessionStart routing rule; PreToolUse guard that refuses a hand-run `gh pr create`, tests in scripts/test_pr_create_guard.py)
+                                    agents/*.md (subagent types, registered as gbase:<name>), hooks/ (SessionStart routing rule; PreToolUse guard that refuses a hand-run `gh pr create`, tests in scripts/test_pr_create_guard.py; UserPromptSubmit notice, once, that the session runs an older gbase than the installed one, tests in scripts/test_stale_session.py)
 plugins/app/   → gapp               .claude-plugin/plugin.json, skills/<name>/SKILL.md (+ references/)
 plugins/shorts/ → gshorts           .claude-plugin/plugin.json, skills/<name>/SKILL.md (+ references/)
 scripts/check.py                    repo checks CI runs (.github/workflows/check.yml); tests for its contract check in scripts/test_check.py

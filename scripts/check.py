@@ -63,6 +63,7 @@ HEADLESS = "plugins/base/references/headless.md"
 HARNESS = "plugins/base/references/harness.md"
 SESSION_HOOK = "plugins/base/hooks/session-start.md"
 PR_GUARD = "plugins/base/hooks/pr-create-guard.py"
+STALE_SESSION = "plugins/base/hooks/stale-session.py"
 EGO_PROFILE = skill("ego-profile")
 FACTORY = "plugins/base/.claude-plugin/factory.json"
 POLISH_COMMENTS = "plugins/base/skills/polish/references/comments.md"  # polish's Pass 0: pstack's no-comments, read by path
@@ -333,6 +334,12 @@ CONTRACTS = [
         ("pr-create-guard.sh", ["plugins/base/hooks/hooks.json"]),
         ("pr-create-guard.py", ["plugins/base/hooks/pr-create-guard.sh", ORCHESTRATOR]),
         ("GBASE_PR_BY_HAND", [PR_GUARD, "README.md"], "the one way past it, for a PR the user said to open by hand"),
+    ]),
+    Contract("stale-session",
+             "a session that runs an older gbase than the installed one says so on a prompt; a UserPromptSubmit hook that exits 2 blocks the "
+             "prompt, and python exits 2 when the script is gone, so the command in hooks.json has to end in exit 0", [
+        ("hooks/stale-session.py\\\" 2>/dev/null || exit 0", ["plugins/base/hooks/hooks.json"]),
+        ("/reload-plugins", [STALE_SESSION, "README.md"], "what moves a running session to the installed version"),
     ]),
     Contract("ego-approvals", "who presses what in the browser: approvals in a signed-in account are the agent's, proving who you are is the user's", [
         ("**에이전트가 직접 누른다.**", [EGO_PROFILE]),
