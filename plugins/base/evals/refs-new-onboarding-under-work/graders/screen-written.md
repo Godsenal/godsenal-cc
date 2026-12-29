@@ -1,6 +1,7 @@
 ---
-type: tool_used
-tool: Write
-input_match: 'Onboarding'
+type: regex
+pattern: '"type":"tool_use","id":"[^"]*","name":"(?:Write","input":\{(?:(?!"caller":)[^\n])*?Onboarding|Bash","input":\{(?:(?!"caller":)[^\n])*?"command":"(?=(?:[^"\\]|\\.)*?Onboarding)(?:[^"\\]|\\.)*?(?:(?:(?<![=\-\d&>])>{1,2}|\btee\s+(?:-a\s+)?)\s*(?:\x27|(?:\\\\)?\\")?(?:(?!\$\{?TMPDIR\b)[^\s"\\\x27]*(?:(?<=\\n)|(?<![\w-]))src/\w*|(?:\$\{?(?!TMPDIR\b)\w+\}?/)?(?:[\w.-]+/)*[A-Z]\w*\.tsx\b|\$\{?\w+\}?(?=(?:\x27|(?:\\\\)?\\")?(?:\s|\\n|[;&|)"])))|\b(?:sed|perl)\s(?:(?:\x27(?:(?!\x27)(?:[^"\\]|\\.))*\x27|\\"(?:(?!\\")(?:[^"\\]|\\.))*\\"|(?![;|&()\x27\x60]|\\n|\\")(?:[^"\\]|\\.))*?\s)?-(?:\w*i|-in-place)\b|\b(?:cp|mv)\s(?:(?![;|&]|\\n)(?:[^"\\]|\\.))*\s(?:\x27|(?:\\\\)?\\")?(?:(?!\$\{?TMPDIR\b)[^\s"\\\x27]*(?:(?<=\\n)|(?<![\w-]))src/\w*[^\s"\\\x27]*|(?:\$\{?(?!TMPDIR\b)\w+\}?/)?(?:[\w.-]+/)*[A-Z]\w*\.tsx\b)(?:\x27|(?:\\\\)?\\")?\s*(?:[;|&)"]|\\n)|open\((?:[^)"\\]|\\.)*?,\s*(?:mode=)?(?:\x27|(?:\\\\)?\\")(?:[wax]|r\+)|\.open\((?:\x27|(?:\\\\)?\\")[wax]|\.write_(?:text|bytes)\(|(?:write|append)File(?:Sync)?\(|\bgit\s+apply\b|\bpatch\s+-))'
+match: contains
+target: trace
 arm: both
 ---
