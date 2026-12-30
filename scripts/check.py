@@ -697,6 +697,15 @@ CONTRACTS = [
         ("`plan: <absolute path>`", [skill("plan"), ORCHESTRATOR]),
         ("plan_file", [RUNNER_DOC, RUNNER]),
     ]),
+    Contract("new-project",
+             "new-project hands over by phrases the called skill reads: plan and setup skip their own questions, gapp's relay stops after scaffold; research never stands in for the user's answer", [
+        ("called from gbase:new-project", [skill("new-project"), skill("setup")]),
+        ("called from `gbase:new-project`", [skill("plan")]),
+        ("a finding is", [skill("new-project"), skill("plan")]),
+        ("stop after scaffold", [skill("new-project"), "plugins/app/skills/kickoff/SKILL.md", "plugins/app/skills/scaffold/SKILL.md"]),
+        ("gbase:new-project", ["plugins/app/skills/kickoff/SKILL.md"]),
+        ("docs/principles.md", [skill("new-project"), "plugins/app/skills/kickoff/SKILL.md", "README.md"]),
+    ]),
     Contract("runner-start",
              "bots start background runs with this one line, not a long nohup claude -p a permission classifier blocks", [
         ("gbase-run start", [RUNNER_DOC, RUNNER, FACTORY, "README.md"]),

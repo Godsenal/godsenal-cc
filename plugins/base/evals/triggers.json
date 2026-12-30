@@ -85,6 +85,30 @@
         "이거 만들기 전에 결정할 것들 정리해 줘"
       ]
     },
+    "new-project": {
+      "negative": [
+        "새 앱 아이디어가 있는데 기획부터 같이 하자",
+        "I have a vague idea for a habit tracker, let's plan it",
+        "기획해 줘: 친구랑 일정 공유하는 앱",
+        "Set up gbase in this repo",
+        "온보딩 화면 새로 만들어 줘",
+        "이 레포에 gbase 쓸 수 있게 준비해 줘"
+      ],
+      "train": [
+        "새 프로젝트 시작하자",
+        "새 프로젝트 하나 시작하려고 해, 아이디어는 가계부 앱이야",
+        "Start a new project from this idea",
+        "Let's start a new side project in this empty folder",
+        "사이드 프로젝트 새로 시작할래",
+        "빈 폴더에서 새로 시작하자, 세팅까지 해 줘"
+      ],
+      "test": [
+        "Kick off a brand new project for me, it's a recipe box",
+        "I want to begin a side project from zero, research it and get it running",
+        "새 프로젝트 하나 파서 시작해 보자",
+        "토이 프로젝트 시작하고 싶은데 조사부터 세팅까지 해 줘"
+      ]
+    },
     "bug-fix": {
       "min_rank1": 3,
       "negative": [
