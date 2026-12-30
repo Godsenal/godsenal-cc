@@ -6,6 +6,8 @@ allowed-tools: Read Glob Grep Bash Write Agent AskUserQuestion Skill
 
 # /gbase:plan
 
+Asked to start or create a new project in an empty or new folder, hand over to `gbase:new-project`, which calls this skill. A request for only a plan, or a call from it, stays here.
+
 Decide before building. The output is a plan file that can be handed to `gbase:work` as it is. The interview is modeled on Matt Pocock's `grilling` (a design tree asked frontier by frontier) and the decision classes on gstack's `autoplan`; unlike both, it runs with or without a person and its steps are checked the way this harness ships.
 
 ## 출력 언어
@@ -19,8 +21,9 @@ Before any `AskUserQuestion`, check `printenv AGENT_HEADLESS`; when it prints `1
 
 ## Rules
 
-- **No code, no commits.** The only file written is the plan. A prototype that would settle a question is named as a step (`gbase:mockup` for a screen, the Prototype route of `gbase:work` otherwise), not built here.
-- **Facts are yours, decisions are the user's.** Never ask what you can look up: what the code does, what exists already, what a library supports, what the store or API allows. Send `subagent_type: "gbase:scout"` for anything that takes more than a few reads, and keep asking the questions that don't depend on it.
+- **No code, no commits.** The only file written is the plan. A prototype someone has to look at or use is named as a step (`gbase:mockup` for a screen, the Prototype route of `gbase:work` otherwise), not built here.
+- **Facts are yours, decisions are the user's.** Never ask what you can look up: what the code does, what exists already, what a library supports, what the store or API allows. Send `subagent_type: "gbase:scout"` for anything that takes more than a few reads, and wait for it before the round goes out: a finding that lands while the user is answering changes a question they already have. A fact a small script settles (does the API return this, can the library do that) is run, not guessed: a throwaway in `mktemp -d`, nothing that signs up, pays, or posts; keep the result, not the code.
+- **A finding is not an answer.** Research says what is possible; which way to go on a taste decision is still asked, with the finding in the question.
 - **Quote the request.** The plan opens with the user's words verbatim. Everything else is marked as decided by the user, decided here, or assumed.
 
 ## 1. Premise
@@ -54,7 +57,7 @@ Asking: one `AskUserQuestion` call per round carries the whole frontier of taste
 
 **Relay.** When you were started by an agent that talks to the user for you (its brief says to return the questions), you can't ask and must not decide for the user. Do steps 1 and 2 and the mechanical decisions, then stop and return the round: each taste decision as a question with your recommended option first, what it costs, and the alternatives; a direction change alone, before anything else. Write no plan file yet. When the answers come back, recompute the frontier: return the next round, or finish with steps 4 and 5.
 
-Stop when the frontier is empty: nothing left silently assumed. An assumption you couldn't check and didn't ask about is written as `가정:` with what would falsify it.
+Stop when the frontier is empty: every fact you can reach from here looked up, nothing left silently assumed. `가정:` is for a fact that can't be checked from here, with what you tried and what would falsify it; listing one you could have looked up is not settling it.
 
 ## 4. Steps
 
@@ -75,10 +78,10 @@ Write `${GBASE_HOME:-$HOME/.gbase}/plans/<repo>-<slug>.md`:
 # <title>
 > <the request, verbatim>
 ## Premise        (the four answers, with files)
-## Decisions      (table: decision | answer | by: user / plan / 가정 | why)
+## Decisions      (table: decision | answer | by: user / plan / 가정 | why, with the link when it rests on a fact from outside the repo)
 ## Out of scope
 ## Steps          (numbered; each: what to build, files, blocked by, check)
 ## Open           (what only the user can still settle; empty when none)
 ```
 
-Then report, in this order: the plan path as `plan: <absolute path>` at column 0; the decisions the user made and the ones made here, in a short table; the build as one `남은 작업: <what to build, and the plan's absolute path>` line at column 0 (a caller starts it as a work run; when the plan is several PRs, one line per PR, in order); and any `결정 필요:` lines last. Start nothing. With a person present, ask once whether to start building it with `gbase:work`.
+Then report, in this order: the plan path as `plan: <absolute path>` at column 0; the decisions the user made and the ones made here, in a short table; the build as one `남은 작업: <what to build, and the plan's absolute path>` line at column 0 (a caller starts it as a work run; when the plan is several PRs, one line per PR, in order); and any `결정 필요:` lines last. Start nothing. With a person present, ask once whether to start building it with `gbase:work`; called from `gbase:new-project`, don't ask and return to it.

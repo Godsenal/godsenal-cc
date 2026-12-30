@@ -13,6 +13,10 @@ description: >-
 kickoff에서 확정한 결정(HARNESS.md)을 코드로 만든다. HARNESS.md가 없으면 최소 결정(앱이름/번들ID/
 백엔드 유무)만 즉석에서 묻고 진행하되, 끝나고 HARNESS.md 소급 생성을 권한다.
 
+*stop after scaffold* 를 받았거나 HARNESS.md 첫머리에 적혀 있으면 아래보다 이것이 먼저다: DevMenu 는 만들지 않고,
+`CLAUDE.md` 내용은 `AGENTS.md`에 쓰고(`CLAUDE.md`는 `@AGENTS.md` 한 줄), 검증까지만 한 뒤 design 대신
+`gbase:new-project`로 돌아간다. 앱은 하위 폴더가 아니라 `docs/`가 있는 그 폴더에 만든다(`create-expo-app .`).
+
 ## 출력 언어
 
 사용자와의 대화 — 진행 보고, 요약, 체크리스트/판정 표, `AskUserQuestion`의 질문·헤더·옵션·설명 — 은 **한국어**로 쓴다. 하위 에이전트를 띄울 때도 결과가 사용자에게 그대로 노출되는 텍스트는 한국어로 돌려달라고 프롬프트에 적는다.

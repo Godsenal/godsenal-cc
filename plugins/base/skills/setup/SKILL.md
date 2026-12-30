@@ -18,7 +18,7 @@ Before any `AskUserQuestion`, check `printenv AGENT_HEADLESS`; when it prints `1
 
 ## What it writes
 
-All are optional. The environment file (5) has its own preview; for the rest ask at most two questions: one before detecting, only if a prerequisite is missing (a checkout behind its upstream, uninstalled dependencies), and one preview to confirm before writing (`AskUserQuestion`: apply all / choose / cancel). *headless:* fast-forward when it is one, install from the lockfile, and apply all — every write stays uncommitted. Never touch content outside the managed markers. On a re-run, update blocks in place and report "no change" when current.
+All are optional. The environment file (5) has its own preview; for the rest ask at most two questions: one before detecting, only if a prerequisite is missing (a checkout behind its upstream, uninstalled dependencies), and one preview to confirm before writing (`AskUserQuestion`: apply all / choose / cancel). *headless:* fast-forward when it is one, install from the lockfile, and apply all — every write stays uncommitted. *called from gbase:new-project:* every file is new and the user asked for the setup, so skip the preview, apply 1 to 3, and skip the offers and the environment file. Never touch content outside the managed markers. On a re-run, update blocks in place and report "no change" when current.
 
 **Detect on current code.** `git fetch` first; if the branch is behind its upstream, offer to fast-forward before detecting — a stale checkout reports stale CI and commands, or "no CI" when the workflows are in newer commits. If dependencies aren't installed, offer to install them in the same question; if declined, record the commands as unverified.
 

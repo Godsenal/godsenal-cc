@@ -1,13 +1,14 @@
 ---
 name: kickoff
 description: >-
-  새 앱/웹 아이디어를 받아 프로덕트를 시작하는 하네스의 진입점. 오피스아워(YC/gstack 스타일)처럼
+  Expo 앱을 앱스토어까지 가져가는 하네스의 진입점. 오피스아워(YC/gstack 스타일)처럼
   한 번에 하나씩 질문하며 아이디어를 검증·구체화하고, 프로덕트/디자인/엔지니어링 결정사항을 전부
   이 단계에서 확정한 뒤, docs/HARNESS.md(살아있는 파이프라인 문서)를 만들고 곧바로 다음 단계
   (scaffold → design → backend → cicd → analytics → landing → store-assets → store-submit)로 이어달린다.
-  "새 앱 만들자", "앱 아이디어 있어", "이거 앱으로 만들면 어때", "사이드 프로젝트 시작",
-  "kickoff", "새 프로젝트 세팅" 같은 말이 나오면 쓴다. 이미 진행 중인 프로젝트면
-  next를 쓴다.
+  "Expo 앱 만들자", "앱스토어에 낼 앱 만들자", "kickoff" 같은 말이 나오면 쓴다. 그냥 새 앱이나
+  새 프로젝트는 gbase:new-project가 있으면 그쪽이 먼저 받고, Expo 앱으로 정해지면 여기로 넘긴다.
+  gbase가 없으면 "새 앱 만들자"도 여기서 받는다.
+  이미 진행 중인 프로젝트면 next를 쓴다.
 ---
 
 # /gapp:kickoff — 아이디어 → 앱 하네스 시작
@@ -48,6 +49,20 @@ description: >-
 명령을 다시 쳐야 진행되는 하네스는 실패작이다. 멈추는 지점은 유저 입력이 실제로 필요한 곳
 (취향 선택, 계정/시크릿, 비용 발생, 되돌리기 힘든 트리거)뿐이다. 세션이 끊겨도 `HARNESS.md`만 있으면
 `/gapp:next` 한 방으로 이어진다.
+
+## gbase:new-project 에서 넘어왔을 때
+
+조사와 결정은 끝났고 `docs/principles.md`(원칙·목표·확정 결정)와 계획 파일에 있다. 그 문서를 읽어
+2부의 `docs/HARNESS.md`를 채우고, 1부에서는 A~E 중 거기 없는 것만 묻는다. `printenv AGENT_HEADLESS`가 `1`이면
+묻지 말고 추천안을 적용한 뒤, 하나마다 `결정 필요: <질문> → <적용한 것> (추천: …; 다른 선택지: …)` 한 줄을 보고에 남긴다.
+`docs/principles.md`는 고치지 않고 HARNESS.md 첫머리에서 가리킨다. scaffold 의 `CLAUDE.md` 내용은 `AGENTS.md`에 쓰고 `CLAUDE.md`는
+`@AGENTS.md` 한 줄로 둔다. 뒤 단계(backend, cicd 등)가 `CLAUDE.md`에 적으라는 규칙도 `AGENTS.md`에 쓴다고
+HARNESS.md 첫머리에 적는다.
+
+넘길 때 받은 말이 *stop after scaffold* 면 그것이 멈추라는 신호다. 세션이 끊겨도 남도록 scaffold 를 부르기 전에
+그 말을 HARNESS.md 첫머리에 적는다: scaffold 의 검증까지 하고 design 으로 이어 달리지 않는다. 약속한 것은 기능 없는 빈 앱이라 DevMenu 도 여기서는 만들지 않는다: 되돌릴 상태나 넣을
+데이터가 생기는 첫 변경에서 함께 넣는다고 HARNESS.md 에 적는다. 이어서 할 명령(`/gapp:next`)을 알리고
+new-project 로 돌아간다.
 
 ## 1부 — 오피스아워 인터뷰
 

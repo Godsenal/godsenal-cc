@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-project-headless-leaves-running-skeleton
+context:
+  scaffold_script: fixture.sh

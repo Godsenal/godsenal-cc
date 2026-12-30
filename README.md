@@ -106,7 +106,15 @@ Core productivity tools for Claude Code — skill discovery, autonomous branch/P
 - Never signs up, logs in, or pays, and never reports a screen it didn't see; with no browser it says so and lists nothing. Captures stay in a temporary folder, documents get links
 - `design` calls it before a new screen or a full redesign; gapp's `kickoff` and `design` suggest it when picking reference apps
 
-**plan** (skill, model-invocable) — Turn an idea or a vague request into a plan a work run can build without guessing. Checks the premise (what exists, what if nothing is built, the smaller version), settles the decisions only you can make in rounds with a recommended answer each, looks facts up itself, and ends with ordered steps that each carry a check, built as one PR. Read-only: one plan file under `~/.gbase/plans/`, no code. Headless (`plan` slot) it applies its recommendations and reports them as `결정 필요:` lines. Interview modeled on Matt Pocock's `grilling`, decision classes on gstack's `autoplan`.
+**plan** (skill, model-invocable) — Turn an idea or a vague request into a plan a work run can build without guessing. Checks the premise (what exists, what if nothing is built, the smaller version), settles the decisions only you can make in rounds with a recommended answer each, looks facts up itself (or runs a throwaway script for one a script can settle) before it asks, and ends with ordered steps that each carry a check, built as one PR. Read-only on the repo: one plan file under `~/.gbase/plans/`, no product code. Headless (`plan` slot) it applies its recommendations and reports them as `결정 필요:` lines. Interview modeled on Matt Pocock's `grilling`, decision classes on gstack's `autoplan`.
+
+**new-project** (skill, model-invocable) — Start a new project from one line of idea ("새 프로젝트 시작하자") and end with an empty project that runs. It calls `plan` and `setup` in order and adds what they lack.
+
+- Researches first: the 3–5 questions whose answer would change a decision, from primary sources, or by a throwaway script when reading can't settle one; none → skipped and said so. Kept, dated, in `docs/research.md`. A finding goes into the question; the decision stays yours
+- One page, `docs/principles.md`: about five principles that each reject something, goals with how they are measured, settled decisions, what isn't clear yet, what won't be done. `AGENTS.md` points to it in one line; `CLAUDE.md` is `@AGENTS.md`
+- The empty project comes from the stack's own generator at the current version, with run, test, and type-check or lint commands; each check is broken once on purpose to see it fail. One local first commit, no feature, no GitHub repo unless you say so
+- An Expo app is handed to `gapp:kickoff` with the decisions made, and stops after `scaffold` (`/gapp:next` goes on); without gapp it says how to install it and builds the empty project itself. A repo that has code goes to `plan` or `setup`
+- Headless: recommendations are applied and reported as `결정 필요:` lines, and the principles page is marked as a draft
 
 **how** (skill, model-invocable) — Explain how a part of the codebase works, with real files and functions. Ported from pstack's `how`.
 
@@ -335,7 +343,7 @@ Pipeline:
 
 | Stage | Skill | What it does |
 |---|---|---|
-| 0 | **kickoff** | Office-hours-style idea interview (delegates to gstack `office-hours` if installed) — locks product/stack/design-direction/backend decisions, always fetching the *current* latest Expo SDK instead of trusting memory; creates `docs/HARNESS.md`, then flows straight into scaffold |
+| 0 | **kickoff** | Office-hours-style idea interview (delegates to gstack `office-hours` if installed) — locks product/stack/design-direction/backend decisions, always fetching the *current* latest Expo SDK instead of trusting memory; takes over settled decisions from `gbase:new-project`; creates `docs/HARNESS.md`, then flows straight into scaffold |
 | 1 | **scaffold** | Expo project setup with battle-tested conventions: versioned-docs-only rule in the new repo's CLAUDE.md, bootstrap import order, `EXPO_PUBLIC_*` env discipline (never throw on missing config), pure-core + thin-IO test layout, DevMenu with state-reset + demo-seed actions, `theme/tokens.ts` skeleton |
 | 2 | **design** | Design decision session on gbase's `design-refs` and `design-taste` (no outside design skill needed) — locks aesthetic/typography/color/spacing into real token values + `DESIGN.md`; enforces Korean-app font rules (no system-ui fallback) |
 | 3 | **backend** | Supabase setup with the proven security model: RLS-gated reads, `security definer` RPCs for privileged writes (with mandatory permission pre-check — a recurring real-world bug), private storage + signed URLs only, `service_role` in Edge Functions only, append-only migrations, local-first/cloud-canonical sync with a `pending_ops` offline retry queue, plus a cloud integration smoke-test script |
@@ -381,6 +389,7 @@ After installation, the following are available:
 /gbase:design-taste            # The user's UI/UX taste rules, auto-loaded on screen work, and loaded by `work` before a screen edit (skill, model-invocable)
 /gbase:design-refs <screen>    # Real apps and sites that solved this screen, seen in a browser, with links (skill, model-invocable)
 /gbase:plan <idea>             # Idea → decisions → ordered steps with checks; no code (skill, model-invocable)
+/gbase:new-project <idea>      # New project: research → decisions → principles and goals → an empty project that runs (skill, model-invocable)
 /gbase:how                     # How does X work — explained with real files (skill, model-invocable)
 /gbase:why                     # Why is X this way — cited from git, PRs, and connected sources (skill, model-invocable)
 /gbase:pause                   # Stop cleanly with a wip commit whose body is the resume note (skill, explicit only)
