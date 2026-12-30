@@ -1,6 +1,6 @@
 ---
 name: karpathy
-description: "Merges Andrej Karpathy's coding-agent guidelines into this project's CLAUDE.md after showing the block. Use when asked to add the Karpathy rules ('karpathy 룰 넣어줘') to a repo."
+description: "Merges Andrej Karpathy's coding-agent guidelines into this project's CLAUDE.md. Use when asked to add the Karpathy rules ('karpathy 룰 넣어줘') to a repo."
 allowed-tools: Bash Read Write Edit Glob Grep AskUserQuestion WebFetch
 ---
 
