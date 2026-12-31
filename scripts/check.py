@@ -18,6 +18,7 @@ MAX_SKILL_LINES = 500
 MAX_DESCRIPTION = 1536
 MAX_LANG_BLOCK = 560  # the full rule is references/output-language.md; a skill body keeps a line or two
 LANG_BLOCK = "## 출력 언어"
+MAX_README = 12_000
 
 # Cross-skill contracts: each token must appear (case-insensitive) in every listed file.
 # Changing one side without the other silently breaks the caller.
@@ -720,10 +721,10 @@ CONTRACTS = [
     ]),
     Contract("runner-start",
              "bots start background runs with this one line, not a long nohup claude -p a permission classifier blocks", [
-        ("gbase-run start", [RUNNER_DOC, RUNNER, FACTORY, "README.md"]),
+        ("gbase-run start", [RUNNER_DOC, RUNNER, FACTORY, "docs/bots.md"]),
     ]),
     Contract("settle-rebase-exception", "settle's one rebase exception, so it stays one rule and not an open door", [
-        ("explicitly asks to rebase", [SETTLE, ORCHESTRATOR, FACTORY, "README.md"]),
+        ("explicitly asks to rebase", [SETTLE, ORCHESTRATOR, FACTORY, "docs/bots.md"]),
     ]),
     Contract("mockup-report", "the runner reads mockup's report lines into result.json", [
         ("mockup url:", [skill("mockup"), RUNNER, ORCHESTRATOR]),
@@ -1127,6 +1128,13 @@ def check_version_bumps(base, versions):
             fail(rel, f"files changed but version still {version} — bump plugin.json and marketplace.json")
 
 
+def check_readme():
+    size = len((ROOT / "README.md").read_text(encoding="utf-8"))
+    if size > MAX_README:
+        fail("README.md", f"{size} characters, limit {MAX_README}: per-skill detail belongs in the skill's SKILL.md, "
+                          "the README keeps the flow and one line per skill (docs/maintaining.md)")
+
+
 def main():
     args = sys.argv[1:]
     base = args[args.index("--base") + 1] if "--base" in args else None
@@ -1137,6 +1145,7 @@ def main():
     check_playbooks()
     check_read_budget()
     check_triggers()
+    check_readme()
     if base:
         check_version_bumps(base, versions)
     if errors:
