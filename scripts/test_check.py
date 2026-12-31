@@ -62,5 +62,27 @@ class ContractFailures(unittest.TestCase):
                 self.assertTrue(len(note) <= 1 and all(isinstance(n, str) and n for n in note), (c.name, entry))
 
 
+class ReadmeSize(unittest.TestCase):
+    def setUp(self):
+        self.check = load()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.check.ROOT = Path(self.tmp.name)
+
+    def run_with(self, text):
+        (self.check.ROOT / "README.md").write_text(text, encoding="utf-8")
+        self.check.check_readme()
+        return self.check.errors
+
+    def test_at_the_limit_passes(self):
+        self.assertEqual(self.run_with("가" * self.check.MAX_README), [])
+
+    def test_over_the_limit_fails_and_says_where_detail_goes(self):
+        errors = self.run_with("가" * (self.check.MAX_README + 1))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("README.md", errors[0])
+        self.assertIn("SKILL.md", errors[0])
+
+
 if __name__ == "__main__":
     unittest.main()
