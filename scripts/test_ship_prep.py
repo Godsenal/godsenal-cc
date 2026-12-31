@@ -274,6 +274,20 @@ class Start(Repo):
         _, out = self.run_prep("start", "--local")
         self.assertIn("conventions — read before naming the branch, commits, or PR: /x/conv.md, .github/pull_request_template.md, CONTRIBUTING.md", out)
 
+    def test_a_test_fixtures_conventions_are_not_the_repos(self):
+        self.write("bench/fixtures/strict/CONTRIBUTING.md", "sample rules\n")
+        self.write("pkg/__fixtures__/.github/pull_request_template.md", "## Sample\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "fixtures")
+        self.branch()
+        self.write("a.py", "x = 1\n")
+        _, out = self.run_prep("start", "--local")
+        self.assertIn("conventions: none written down", out)
+        self.write("docs/CONTRIBUTING.md", "rules\n")
+        self.git("add", "-A")
+        _, out = self.run_prep("start", "--local")
+        self.assertIn("commits, or PR: docs/CONTRIBUTING.md\n", out)
+
     def test_environment_file_adds_the_ticket_line_and_no_file_adds_none(self):
         self.branch()
         self.write("a.py", "x = 1\n")

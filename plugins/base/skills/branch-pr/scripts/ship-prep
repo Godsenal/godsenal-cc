@@ -58,6 +58,7 @@ APPROVALS_FILE = r"(^|/)\.claude/approvals\.yml$"
 # the files Claude Approvals always gives a person under an enforce policy (the claude-approvals skill)
 APPROVALS_ALWAYS_PERSON = APPROVALS_FILE + r"|(^|/)\.claude/classifiers/|(^|/)\.git(attributes|modules)$|^REVIEW\.md$"
 CONVENTION_FILES = r"(^|/)contributing\.md$|pull_request_template|commitlint|^\.husky/"
+FIXTURE_PATH = r"(^|/)(__fixtures__|fixtures|testdata)/"
 MAX_FOCUS_ITEMS = 5
 # what a passing run did not show: a required behavior check that couldn't reach its surface, a check that ran on another kind of input
 UNVERIFIED = r"behavior: skip|differs:"
@@ -631,7 +632,7 @@ def cmd_start(args):
             ask.append(f"ask: no `origin` among remotes ({', '.join(remotes)}) — which one? (then `open --remote <name>`)")
 
     conv = environment_file()
-    files = [f for f in git("ls-files").split("\n") if re.search(CONVENTION_FILES, f, re.I)]
+    files = [f for f in git("ls-files").split("\n") if re.search(CONVENTION_FILES, f, re.I) and not re.search(FIXTURE_PATH, f, re.I)]
     if conv or files:
         out.append("conventions — read before naming the branch, commits, or PR: " + ", ".join(([conv] if conv else []) + files))
     else:
