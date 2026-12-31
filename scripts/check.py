@@ -480,6 +480,12 @@ CONTRACTS = [
     Contract("bug-fix-reproduce", "bug-fix starts with gbase:reproduce, which only writes the failing check; the fix stays in bug-fix", [
         ("gbase:reproduce", [skill("bug-fix"), skill("reproduce")]),
     ]),
+    Contract("bug-fix-check-gap",
+             "bug-fix's step 7 reports why an existing check missed the bug on a `check gap:` line, and the eval that "
+             "plants a test with a wrong expected value greps for it", [
+        ("check gap: fixed", [skill("bug-fix"), grader("bug-fix-fixes-check-that-missed-it", "check-gap-fixed-line")]),
+        ("check gap: none", [skill("bug-fix")]),
+    ]),
     Contract("session-hook-routing",
              "the session hook routes to work (and plan) by the same criteria as work's description; when to hand work to "
              "gbase:scout or gbase:worker is said in work's body and the two agents' descriptions, and the hook gives no delegation order", [
