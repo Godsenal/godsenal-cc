@@ -578,11 +578,13 @@ CONTRACTS = [
         ('"references/premise.md"', ["scripts/pstack/lock.json"]),
     ]),
     Contract("review-test-files",
-             "a test file the target adds or changes: review judges each test against the two imagined edits itself, and a test that fails one is never auto-fixed", [
+             "a test the target adds, changes, or deletes: review itself judges it against the two imagined edits, its mocks, and whether it got easier, and a test that fails one is never auto-fixed", [
         ("references/tests.md", [skill("review")]),
         ("principle-test-behavior-not-implementation/skill.md", [REVIEW_TESTS]),
         ("break the behavior", [REVIEW_TESTS]),
         ("change the internals", [REVIEW_TESTS]),
+        ("does a mock answer like the real thing", [REVIEW_TESTS]),
+        ("did a test get easier", [REVIEW_TESTS]),
         ("no agent is launched", [REVIEW_TESTS]),
         ("never auto-fixed", [REVIEW_TESTS]),
         ("no skeptic is launched for these alone", [REVIEW_TESTS]),
@@ -604,6 +606,9 @@ CONTRACTS = [
         ('Skill(skill: "gbase:design-taste")', [skill("design")]),
         ("gbase:design-taste", [skill("mockup"), "plugins/app/skills/design/SKILL.md", skill("work"),
                                 "plugins/base/skills/work/references/workers.md", "plugins/base/agents/worker.md"]),
+    ]),
+    Contract("worker-base", "an isolated worker starts from the default branch, so its brief moves it to the parent's commit first", [
+        ("git switch --detach <your head sha>", ["plugins/base/skills/work/references/workers.md"]),
     ]),
     Contract("design",
              "design sizes UI work and offers a mockup; design-taste sends a new screen, a landing page, or a full redesign to it, which is how work reaches it; a mockup round skips it, and gapp's design and landing say who does what", [

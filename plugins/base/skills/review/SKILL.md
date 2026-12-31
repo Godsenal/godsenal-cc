@@ -36,7 +36,7 @@ If the repo has a `REVIEW.md` (root or nearest ancestor of the changed files), i
 
 ## Tests in the target
 
-When the target adds or changes a test file, read [tests.md](references/tests.md) before Stage 2, also when the caller starts you at Stage 2: each of those tests is judged against two imagined edits, and one that fails either joins the candidates. Started at Stage 2 with no scope named, the target is what the caller's findings were found on: the uncommitted changes, else every commit the branch has that its base lacks, not only the latest one. No test file in the target → skip this; nothing is read and no agent is added.
+When the target adds, changes, or deletes a test, read [tests.md](references/tests.md) before Stage 2, also when the caller starts you at Stage 2: each of those tests is judged against two imagined edits, for a mock that answers unlike the real dependency, and for a check that was dropped or skipped; one that fails joins the candidates. Started at Stage 2 with no scope named, the target is what the caller's findings were found on: the uncommitted changes, else every commit the branch has that its base lacks, not only the latest one. No test in the target → skip this; nothing is read and no agent is added.
 
 ## Stage 1 — Find
 
