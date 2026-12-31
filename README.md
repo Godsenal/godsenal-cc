@@ -58,7 +58,7 @@ Core productivity tools for Claude Code — skill discovery, autonomous branch/P
 - Emits a one-line verdict (`✅ No special deploy ordering needed` or `⚠️ Requires ordered rollout`) and, when needed, a numbered runbook (expand → migrate → backfill → deploy → ramp → follow-up contract PR) with a rollback note, each hazard mapped to `file:line`
 - Auto-invoked by **branch-pr** / **go** to drop a `## Rollout / Deploy order` section into the PR body; also runs standalone via `/gbase:compat-check`
 
-**bug-fix** (skill, model-invocable) — Fix a bug at its root cause, not where it surfaced. Ported from pstack's `principle-fix-root-causes` + `bug-fix` playbook (with `tdd` and `attack-the-premise` folded in).
+**bug-fix** (skill, model-invocable) — Fix a bug at its root cause, not where it surfaced. Ported from pstack's `principle-fix-root-causes` + `bug-fix` playbook (with `tdd` and `attack-the-premise` folded in). After the fix it asks why an existing check missed the bug: one that ran the behavior and passed is fixed in the same change, otherwise it leaves a `check gap: none` line and adds nothing beyond the step 1 reproduction.
 
 - Reproduces first with **reproduce** (a command that fails now, on the failing surface)
 - Narrows the cause by ruling out hypotheses with runtime evidence; every shipped line must trace to that evidence
