@@ -13,7 +13,7 @@ plugins/app/   → gapp               .claude-plugin/plugin.json, skills/<name>/
 plugins/shorts/ → gshorts           .claude-plugin/plugin.json, skills/<name>/SKILL.md (+ references/)
 docs/bots.md, docs/maintaining.md   running gbase from a bot (runner, AGENT_* variables) and maintaining this repo (checks, pstack sync)
 scripts/check.py                    repo checks CI runs (.github/workflows/check.yml); tests for its contract check in scripts/test_check.py
-scripts/run-tests                   the test runner: each chunk of a test class in its own process, N at a time; fails on a lost test or a dead worker; tests in scripts/test_run_tests.py
+scripts/run-tests                   the test runner: each chunk of a test class in its own process, N at a time; fails on a lost test, a dead worker, or a chunk still running after `--timeout` (300 s), naming the test it stopped in; tests in scripts/test_run_tests.py
 scripts/gbase-run                   headless runner for factory.json slots (claude -p → result.json); tests in scripts/test_gbase_run.py
 scripts/baseline.py                 one baseline.json per version (eval pass rates, read-budget, trend of ~/.gbase/runs) and `diff` of two; results under $GBASE_HOME/baselines/, never committed; tests in scripts/test_baseline.py
 scripts/bench/run                   fixed work tasks (fixtures/<task>/: low, medium, high, headless, ui; the hard ones rootcause, blast, mirror, strict and the 129–149-file callers, tz, retry, mojibake run only with --task, graded by a hidden test proven to fail the trap fix) on scratch repos with a fake gh, headless, nothing pushed; bench.json → baseline.py --bench; tests in scripts/test_bench.py

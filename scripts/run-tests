@@ -1,18 +1,22 @@
 #!/usr/bin/env python3
 """Runs the unittest suite under scripts/ in parallel processes and lists the slowest tests.
 
-    python3 scripts/run-tests [-j N] [--durations N (0: all, -1: none; default 20)] [-s DIR] [test ids or module names ...]
+    python3 scripts/run-tests [-j N] [--durations N (0: all, -1: none; default 20)] [--timeout SECONDS (per chunk;
+                              default 300)] [-s DIR] [test ids or module names ...]
 
 Each chunk of one test class runs in its own `python3` process, at most N at a time (default: up to 4, never more
 than the CPUs), so a test that changes os.environ or a module global can't leak into another chunk. The run fails
 when a test fails or errors, when a chunk's process dies or reports no result, and when the tests that reported
-differ from the ones discovery found: a test lost on the way is a failure, not a smaller count.
+differ from the ones discovery found: a test lost on the way is a failure, not a smaller count. A chunk still running
+after --timeout is killed, and the test it was in is named, so a hung test fails the run instead of holding CI.
 """
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -20,6 +24,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 CHUNK = 6
+TIMEOUT = 300
 
 
 def flatten(suite):
@@ -47,19 +52,25 @@ def chunks(ids):
 
 
 class Recorder(unittest.TestResult):
-    def __init__(self):
+    def __init__(self, progress):
         super().__init__()
         self.buffer = True
-        self.records, self.started, self.holder_skips = {}, {}, []
+        self.records, self.started, self.holder_skips, self.progress = {}, {}, [], progress
 
     def startTest(self, test):
         self.started[test.id()] = time.monotonic()
+        self.write_progress({"started": test.id()})
         super().startTest(test)
 
     def stopTest(self, test):
         super().stopTest(test)
         rec = self.records.setdefault(test.id(), {"outcome": "ok", "detail": ""})
         rec["seconds"] = round(time.monotonic() - self.started.get(test.id(), time.monotonic()), 3)
+        self.write_progress({"done": test.id(), "record": rec})
+
+    def write_progress(self, line):
+        self.progress.write(json.dumps(line) + "\n")
+        self.progress.flush()
 
     def mark(self, test, outcome, err=None, text=""):
         rec = self.records.setdefault(test.id(), {"outcome": "ok", "detail": ""})
@@ -101,8 +112,9 @@ def run_chunk(start, out, ids):
     sys.path.insert(0, str(start))
     os.chdir(start)
     suite = unittest.TestLoader().loadTestsFromNames(ids)
-    result = Recorder()
-    suite.run(result)
+    with open(f"{out}.progress", "w", encoding="utf-8") as progress:
+        result = Recorder(progress)
+        suite.run(result)
     for i in ids if result.holder_skips else ():  # a chunk holds one class, so the skipped setup was theirs
         result.records.setdefault(i, {"outcome": "skipped", "detail": "\n".join(result.holder_skips), "seconds": 0})
     # a setUpClass error is reported under its own id ("setUpClass (module.Class)"): the class's tests then
@@ -111,25 +123,111 @@ def run_chunk(start, out, ids):
     return 0
 
 
-def launch(start, ids):
+class Chunks:
+    """The chunk processes running now. Each runs in its own session, out of reach of the terminal's Ctrl-C, so
+    the runner kills their groups itself when it stops early."""
+    def __init__(self):
+        self.lock, self.running, self.stopping = threading.Lock(), set(), False
+
+    def start(self, argv, sink):
+        with self.lock:
+            if self.stopping:
+                return None
+            p = subprocess.Popen(argv, stdout=sink, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                                 start_new_session=True)
+            self.running.add(p)
+            return p
+
+    def done(self, p):
+        with self.lock:
+            self.running.discard(p)
+
+    def stop(self):
+        with self.lock:
+            self.stopping = True
+            for p in self.running:
+                kill_group(p)
+
+
+CHUNKS = Chunks()
+
+
+def kill_group(p):
+    try:
+        os.killpg(p.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):  # already gone; macOS refuses a group holding only a zombie
+        pass
+
+
+def launch(start, ids, timeout):
     with tempfile.TemporaryDirectory() as tmp:
-        out = Path(tmp) / "result.json"
-        p = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--chunk", str(out), "-s", str(start), *ids],
-                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
-        if p.returncode or not out.exists():
-            why = f"the process for {ids[0]} … ended with {p.returncode} and no result\n{p.stdout}{p.stderr}"
-            return {i: {"outcome": "error", "detail": why, "seconds": 0} for i in ids}
-        return json.loads(out.read_text(encoding="utf-8"))
+        out, log = Path(tmp) / "result.json", Path(tmp) / "output.txt"
+        # output to a file, not a pipe: a test's leftover grandchild holding the pipe would keep a killed chunk waiting
+        with open(log, "w") as sink:
+            p = CHUNKS.start([sys.executable, str(Path(__file__).resolve()), "--chunk", str(out), "-s", str(start),
+                              *ids], sink)
+            if p is None:  # the runner is stopping
+                return {}
+            try:
+                code, timed_out = p.wait(timeout=timeout), False
+            except subprocess.TimeoutExpired:
+                kill_group(p)
+                code, timed_out = p.wait(), True
+            finally:
+                CHUNKS.done(p)
+        finished = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {}
+        if not code and out.exists():
+            return finished
+        return lost(ids, Path(f"{out}.progress"), finished, log.read_text(errors="replace"),
+                    f"still running after {timeout}s, killed" if timed_out else f"the process ended with {code}")
+
+
+def lost(ids, progress, finished, output, how):
+    """The records of a chunk whose process was killed or died: the tests it finished keep theirs, the one it was
+    in is named as where it stopped, and the ones after it never ran. A chunk that stopped after its last test
+    (a teardown, an atexit hook, a thread left running) fails on that test. The chunk's output goes on the first
+    record it names."""
+    records, current = {}, None
+    for line in progress.read_text(encoding="utf-8").splitlines() if progress.exists() else []:
+        try:
+            line = json.loads(line)
+        except ValueError:  # the last line, cut off by the kill
+            continue
+        if "started" in line:
+            current = line["started"]
+        else:
+            records[line["done"]], current = line["record"], None
+    records.update(finished)  # result.json, written after the last test, also holds a teardown's error
+    output = f"\nthe chunk's output:\n{output}" if output.strip() else ""
+    if current in ids:
+        records[current] = {"outcome": "error", "detail": f"{how} in this test{output}", "seconds": 0}
+        output = ""
+    unrun = [i for i in ids if i not in records]
+    if not unrun and current not in ids:
+        last = dict(records[ids[-1]])
+        last["outcome"] = "error" if last["outcome"] in ("ok", "skipped") else last["outcome"]
+        last["detail"] += f"{how} after this test, the last in its chunk (a teardown, an atexit hook, or a thread left " \
+                          f"running){output}\n"
+        records[ids[-1]] = last
+    done = [i for i in ids if i in records]
+    where = f"in {current}" if current else f"after {done[-1]}" if done else "before its first test"
+    for n, i in enumerate(unrun):
+        records[i] = {"outcome": "error", "detail": f"not run: the chunk's process stopped {where} ({how})"
+                                                    f"{output if n == 0 else ''}", "seconds": 0}
+    return records
 
 
 def main(argv):
     args, jobs, slow, start, names, chunk_out = list(argv), min(4, os.cpu_count() or 1), 20, HERE, [], None
+    timeout = TIMEOUT
     while args:
         a = args.pop(0)
         if a in ("-j", "--jobs"):
             jobs = max(1, int(args.pop(0)))
         elif a == "--durations":
             slow = int(args.pop(0))
+        elif a == "--timeout":
+            timeout = float(args.pop(0))
         elif a == "-s":
             start = Path(args.pop(0)).resolve()
         elif a == "--chunk":
@@ -148,11 +246,18 @@ def main(argv):
         print("run-tests: no tests found" + "".join(f"\n{e}" for e in load_errors))
         return 1
     records = {}
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, lambda n, _: sys.exit(128 + n))
     with ThreadPoolExecutor(jobs) as pool:
-        for got in pool.map(lambda c: launch(start, c), chunks(ids)):
-            records.update(got)
-            print("".join({"ok": ".", "skipped": "s", "failure": "F", "error": "E"}.get(r["outcome"], "?")
-                          for r in got.values()), end="", flush=True)
+        try:
+            for got in pool.map(lambda c: launch(start, c, timeout), chunks(ids)):
+                records.update(got)
+                print("".join({"ok": ".", "skipped": "s", "failure": "F", "error": "E"}.get(r["outcome"], "?")
+                              for r in got.values()), end="", flush=True)
+        except BaseException:  # Ctrl-C or a signal: the pool would otherwise wait for every chunk to end
+            CHUNKS.stop()
+            pool.shutdown(cancel_futures=True)
+            raise
     print()
     wall = time.monotonic() - began
 
@@ -175,7 +280,8 @@ def main(argv):
             print(f"{s:8.2f}s  {i}")
     counts = {label: sum(r["outcome"] == k for r in records.values())
               for k, label in (("failure", "failures"), ("error", "errors"), ("skipped", "skipped"))}
-    print(f"\nRan {len(records)} tests in {wall:.1f}s with {jobs} workers (test time {sum(s for s, _ in timed):.1f}s)")
+    print(f"\nRan {len(records)} test{'s' * (len(records) != 1)} in {wall:.1f}s with {jobs} workers "
+          f"(test time {sum(s for s, _ in timed):.1f}s)")
     failed = bad or missing or extra or load_errors
     detail = ", ".join(f"{k}={v}" for k, v in counts.items() if v)
     print(("FAILED" if failed else "OK") + (f" ({detail})" if detail else ""))
