@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 import re
+import signal
 import subprocess
 import tempfile
 import textwrap
@@ -39,6 +40,7 @@ FAKE_RUNNER = textwrap.dedent('''\
             open(os.environ["FAKE_STOPPED"], "w").write("SIGTERM")
             sys.exit(143)
         signal.signal(signal.SIGTERM, stop)
+        signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})  # a SIGTERM that came while blocked lands here
         time.sleep(float(os.environ["FAKE_SLEEP"]))
     path = os.path.join(run_dir, "result.json")
     json.dump(result, open(path, "w"))
@@ -113,7 +115,13 @@ class Bench(unittest.TestCase):
     def test_a_run_past_the_timeout_gets_sigterm_and_fails(self):
         stopped = self.out.parent / "stopped"
         self.env(FAKE_SLEEP="30", FAKE_STOPPED=str(stopped))
-        self.assertEqual(bench.main(["--out", str(self.out), "--task", "low", "--run-timeout", "1"]), 1)
+        # the fake inherits SIGTERM blocked, so a signal sent before its handler is set waits instead of killing it:
+        # on a loaded machine its python can take longer than the 1 s timeout to start
+        signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+        try:
+            self.assertEqual(bench.main(["--out", str(self.out), "--task", "low", "--run-timeout", "1"]), 1)
+        finally:
+            signal.pthread_sigmask(signal.SIG_UNBLOCK, {signal.SIGTERM})
         run = json.loads((self.out / "bench.json").read_text())["runs"][0]
         self.assertFalse(run["pass"])
         self.assertIn("stopped after 1s", run["error"])

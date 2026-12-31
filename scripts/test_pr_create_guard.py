@@ -3,7 +3,6 @@ import os
 import shutil
 import subprocess
 import tempfile
-import time
 import unittest
 from pathlib import Path
 
@@ -149,14 +148,16 @@ class Guard(unittest.TestCase):
     def test_it_has_a_short_timeout_and_stays_out_of_other_commands(self):
         entry = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]["PreToolUse"][0]["hooks"][0]
         self.assertLessEqual(entry["timeout"], 10)
-        slow = self.tmp / "slow"
-        slow.mkdir()
-        (slow / "python3").write_text("#!/bin/sh\nsleep 5\n")
-        (slow / "python3").chmod(0o755)
-        self.env["PATH"] = f"{slow}:/usr/bin:/bin"
-        started = time.time()
+        fake = self.tmp / "fake-python"
+        fake.mkdir()
+        ran = self.tmp / "python-ran"
+        (fake / "python3").write_text(f"#!/bin/sh\ntouch '{ran}'\n")
+        (fake / "python3").chmod(0o755)
+        self.env["PATH"] = f"{fake}:/usr/bin:/bin"
         self.assertIsNone(self.hook("npm test && git push"))
-        self.assertLess(time.time() - started, 3)
+        self.assertFalse(ran.exists(), "a command that opens no PR started python")
+        self.assertIsNone(self.hook("gh pr create --fill"))
+        self.assertTrue(ran.exists())
 
 
 if __name__ == "__main__":
