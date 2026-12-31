@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Runs the unittest suite under scripts/ in parallel processes and lists the slowest tests.
+
+    python3 scripts/run-tests [-j N] [--durations N (0: all, -1: none; default 20)] [-s DIR] [test ids or module names ...]
+
+Each chunk of one test class runs in its own `python3` process, at most N at a time (default: up to 4, never more
+than the CPUs), so a test that changes os.environ or a module global can't leak into another chunk. The run fails
+when a test fails or errors, when a chunk's process dies or reports no result, and when the tests that reported
+differ from the ones discovery found: a test lost on the way is a failure, not a smaller count.
+"""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CHUNK = 6
+
+
+def flatten(suite):
+    for t in suite:
+        if isinstance(t, unittest.TestSuite):
+            yield from flatten(t)
+        else:
+            yield t
+
+
+def collect(start, names):
+    loader = unittest.TestLoader()
+    sys.path.insert(0, str(start))
+    suite = loader.loadTestsFromNames(names) if names else loader.discover(str(start), top_level_dir=str(start))
+    tests = [t for t in flatten(suite) if not isinstance(t, unittest.loader._FailedTest)]  # its traceback is in loader.errors
+    return [t.id() for t in tests], loader.errors
+
+
+def chunks(ids):
+    by_class = {}
+    for i in ids:
+        by_class.setdefault(i.rsplit(".", 1)[0], []).append(i)
+    out = [ids_[n:n + CHUNK] for ids_ in by_class.values() for n in range(0, len(ids_), CHUNK)]
+    return sorted(out, key=len, reverse=True)
+
+
+class Recorder(unittest.TestResult):
+    def __init__(self):
+        super().__init__()
+        self.buffer = True
+        self.records, self.started, self.holder_skips = {}, {}, []
+
+    def startTest(self, test):
+        self.started[test.id()] = time.monotonic()
+        super().startTest(test)
+
+    def stopTest(self, test):
+        super().stopTest(test)
+        rec = self.records.setdefault(test.id(), {"outcome": "ok", "detail": ""})
+        rec["seconds"] = round(time.monotonic() - self.started.get(test.id(), time.monotonic()), 3)
+
+    def mark(self, test, outcome, err=None, text=""):
+        rec = self.records.setdefault(test.id(), {"outcome": "ok", "detail": ""})
+        if outcome != "ok" and rec["outcome"] in ("ok", "skipped"):
+            rec["outcome"] = outcome
+        rec["detail"] += text + (self._exc_info_to_string(err, test) if err else "")
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self.mark(test, "error", err)
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self.mark(test, "failure", err)
+
+    def addSubTest(self, test, subtest, err):
+        super().addSubTest(test, subtest, err)
+        if err is not None:
+            self.mark(test, "failure" if issubclass(err[0], test.failureException) else "error", err,
+                      f"{subtest.id()}\n")
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason)
+        if isinstance(test, unittest.suite._ErrorHolder):  # setUpClass or setUpModule skipped: its tests report nothing
+            self.holder_skips.append(f"{test.id()}: {reason}")
+            return
+        test = getattr(test, "test_case", test)  # a skipped subTest counts for its test
+        rec = self.records.setdefault(test.id(), {"outcome": "ok", "detail": ""})
+        if rec["outcome"] == "ok":  # a subTest that already failed keeps the test failed
+            rec["outcome"] = "skipped"
+        rec["detail"] += f"{reason}\n"
+
+    def addUnexpectedSuccess(self, test):
+        super().addUnexpectedSuccess(test)
+        self.mark(test, "failure", text="unexpected success\n")
+
+
+def run_chunk(start, out, ids):
+    sys.path.insert(0, str(start))
+    os.chdir(start)
+    suite = unittest.TestLoader().loadTestsFromNames(ids)
+    result = Recorder()
+    suite.run(result)
+    for i in ids if result.holder_skips else ():  # a chunk holds one class, so the skipped setup was theirs
+        result.records.setdefault(i, {"outcome": "skipped", "detail": "\n".join(result.holder_skips), "seconds": 0})
+    # a setUpClass error is reported under its own id ("setUpClass (module.Class)"): the class's tests then
+    # report nothing, so the run fails on both the error and the missing ids
+    Path(out).write_text(json.dumps(result.records), encoding="utf-8")
+    return 0
+
+
+def launch(start, ids):
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "result.json"
+        p = subprocess.run([sys.executable, str(Path(__file__).resolve()), "--chunk", str(out), "-s", str(start), *ids],
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        if p.returncode or not out.exists():
+            why = f"the process for {ids[0]} … ended with {p.returncode} and no result\n{p.stdout}{p.stderr}"
+            return {i: {"outcome": "error", "detail": why, "seconds": 0} for i in ids}
+        return json.loads(out.read_text(encoding="utf-8"))
+
+
+def main(argv):
+    args, jobs, slow, start, names, chunk_out = list(argv), min(4, os.cpu_count() or 1), 20, HERE, [], None
+    while args:
+        a = args.pop(0)
+        if a in ("-j", "--jobs"):
+            jobs = max(1, int(args.pop(0)))
+        elif a == "--durations":
+            slow = int(args.pop(0))
+        elif a == "-s":
+            start = Path(args.pop(0)).resolve()
+        elif a == "--chunk":
+            chunk_out = args.pop(0)
+        elif a in ("-h", "--help"):
+            print(__doc__.strip())
+            return 0
+        else:
+            names.append(a)
+    if chunk_out:
+        return run_chunk(start, chunk_out, names)
+
+    began = time.monotonic()
+    ids, load_errors = collect(start, names)
+    if not ids:
+        print("run-tests: no tests found" + "".join(f"\n{e}" for e in load_errors))
+        return 1
+    records = {}
+    with ThreadPoolExecutor(jobs) as pool:
+        for got in pool.map(lambda c: launch(start, c), chunks(ids)):
+            records.update(got)
+            print("".join({"ok": ".", "skipped": "s", "failure": "F", "error": "E"}.get(r["outcome"], "?")
+                          for r in got.values()), end="", flush=True)
+    print()
+    wall = time.monotonic() - began
+
+    missing, extra = sorted(set(ids) - set(records)), sorted(set(records) - set(ids))
+    bad = [(i, r) for i, r in records.items() if r["outcome"] in ("failure", "error")]
+    for i, r in bad:
+        print(f"{'=' * 70}\n{r['outcome'].upper()}: {i}\n{'-' * 70}\n{r['detail'].rstrip()}")
+    for e in load_errors:
+        print(f"{'=' * 70}\nLOAD ERROR\n{e}")
+    if missing:
+        print(f"run-tests: {len(missing)} discovered test(s) reported no result: " + ", ".join(missing[:10]))
+    if extra:
+        print(f"run-tests: {len(extra)} result(s) for a test discovery didn't find: " + ", ".join(extra[:10]))
+
+    timed = sorted(((r.get("seconds", 0), i) for i, r in records.items()), reverse=True)
+    if slow >= 0:
+        shown = timed[:slow] if slow else timed
+        print(f"\nSlowest {len(shown)} tests")
+        for s, i in shown:
+            print(f"{s:8.2f}s  {i}")
+    counts = {label: sum(r["outcome"] == k for r in records.values())
+              for k, label in (("failure", "failures"), ("error", "errors"), ("skipped", "skipped"))}
+    print(f"\nRan {len(records)} tests in {wall:.1f}s with {jobs} workers (test time {sum(s for s, _ in timed):.1f}s)")
+    failed = bad or missing or extra or load_errors
+    detail = ", ".join(f"{k}={v}" for k, v in counts.items() if v)
+    print(("FAILED" if failed else "OK") + (f" ({detail})" if detail else ""))
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
