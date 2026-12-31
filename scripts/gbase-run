@@ -94,7 +94,8 @@ PLAN = re.compile(r"^plan: (.+)$", re.M)  # gbase:plan's plan file
 FOLLOWUP = re.compile(r"^남은 작업: (.+)$", re.M)
 LESSON = re.compile(r"^교훈: .*$", re.M)  # content-common's feedback intake: a lesson for a work run to ship
 REPORTED_PROBLEM = re.compile(r"^환경 문제: .*$", re.M)
-POLL = 5  # seconds between checks while --exclusive waits for another run on the same repo
+_POLL = os.environ.get("GBASE_RUN_POLL", "").strip()
+POLL = float(_POLL) if re.fullmatch(r"\d*\.?\d+", _POLL) and float(_POLL) > 0 else 5  # seconds between checks while --exclusive waits for another run on the same repo; tests set it lower
 SHIPPING_SLOTS = {"work", "ship"}  # slots that end in go: a PR (agent owner) or a `ship:` line (orchestrator)
 DIR_SLOTS = {"task", "content"}  # slots that may run in a plain folder (--dir): nothing in them needs git
 # one more turn for a session that stopped before shipping its change (run 20261029-091345-work-53d226 ended on

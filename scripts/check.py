@@ -822,6 +822,11 @@ CONTRACTS = [
         ("held-out test", [TRIGGERS, "CLAUDE.md", "plugins/base/evals/README.md"]),
         ("in both train and test", [TRIGGERS]),
     ]),
+    Contract("test-runner",
+             "CI and the docs run the suite through scripts/run-tests, which fails on a lost test or a dead worker; a bare `unittest discover` would run it serially and print no slowest list", [
+        ("python3 scripts/run-tests", [".github/workflows/check.yml", "CLAUDE.md", PSTACK_DOC, "docs/maintaining.md"]),
+        ("--durations", [".github/workflows/check.yml", "scripts/run-tests"]),
+    ]),
 ]
 
 # a manifest slot's fields; anything else is a typo the orchestrator would silently ignore

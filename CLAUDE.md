@@ -13,6 +13,7 @@ plugins/app/   → gapp               .claude-plugin/plugin.json, skills/<name>/
 plugins/shorts/ → gshorts           .claude-plugin/plugin.json, skills/<name>/SKILL.md (+ references/)
 docs/bots.md, docs/maintaining.md   running gbase from a bot (runner, AGENT_* variables) and maintaining this repo (checks, pstack sync)
 scripts/check.py                    repo checks CI runs (.github/workflows/check.yml); tests for its contract check in scripts/test_check.py
+scripts/run-tests                   the test runner: each chunk of a test class in its own process, N at a time; fails on a lost test, a dead worker, or a chunk still running after `--timeout` (300 s), naming the test it stopped in; tests in scripts/test_run_tests.py
 scripts/gbase-run                   headless runner for factory.json slots (claude -p → result.json); tests in scripts/test_gbase_run.py
 scripts/baseline.py                 one baseline.json per version (eval pass rates, read-budget, trend of ~/.gbase/runs) and `diff` of two; results under $GBASE_HOME/baselines/, never committed; tests in scripts/test_baseline.py
 scripts/bench/run                   fixed work tasks (fixtures/<task>/: low, medium, high, headless, ui; the hard ones rootcause, blast, mirror, strict and the 129–149-file callers, tz, retry, mojibake run only with --task, graded by a hidden test proven to fail the trap fix) on scratch repos with a fake gh, headless, nothing pushed; bench.json → baseline.py --bench; tests in scripts/test_bench.py
@@ -79,7 +80,7 @@ Follow Anthropic's skill-authoring guidance (platform.claude.com/docs/en/agents-
 <!-- gbase:verify:start -->
 ## Verify
 
-- tests: `python3 -m unittest discover -s scripts` — the runner against a fake `claude`, `ship-prep` against throwaway git repos and a fake `gh`, `pr-status` on hand-built API responses (CI runs it too).
+- tests: `python3 scripts/run-tests` (`-j N` workers, default one per CPU up to 4; ends with the slowest tests; one module or test id runs alone, `python3 scripts/run-tests test_ship_prep`) — the runner against a fake `claude`, `ship-prep` against throwaway git repos and a fake `gh`, `pr-status` on hand-built API responses (CI runs it too).
 - check: `python3 scripts/check.py --base main` — JSON validity, version sync and bump, frontmatter, line/description limits, `## 출력 언어` blocks, the read budget per route, the trigger check (`triggers: rank1 N/M (P%)`: a held-out test prompt in `plugins/base/evals/triggers.json` must pick its skill first (train prompts are for tuning and never judged), two descriptions may not be more alike than its `max_similarity`; a miss is fixed in the description, and a floor only goes up), and the cross-skill contract tokens above. CI runs it on every PR (`.github/workflows/check.yml`); when you add a contract, add it to `CONTRACTS` in the script as a `Contract` with a name, the reason its files change together, and its tokens; a failure prints that reason.
 - trigger test (manual, not run by `go`): `/plugin marketplace add ./`, `/plugin install gbase@godsenal`, then `/reload-plugins` and give Claude a task that should trigger the skill — confirm it loads the skill rather than improvising.
 <!-- gbase:verify:end -->

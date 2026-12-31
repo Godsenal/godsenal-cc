@@ -1,12 +1,15 @@
 """monitor's pr-status: every classification and verdict, on hand-built GraphQL responses — no network."""
+import contextlib
 import importlib.machinery
 import importlib.util
 import json
 import os
+import queue
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -589,13 +592,33 @@ class RepoCase(unittest.TestCase):
         self.repo = self.tmp / "repo"
         self.env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
                     "GIT_COMMITTER_EMAIL": "t@example.com", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
-        self.git("init", "-q", "--bare", "-b", "main", str(self.tmp / "origin.git"), cwd=self.tmp)
-        self.git("clone", "-q", str(self.tmp / "origin.git"), str(self.repo), cwd=self.tmp)
-        self.commit({"app.py": "a = 1\nb = 2\nc = 3\n", "README.md": "# app\n"}, "init")
-        self.git("push", "-q", "-u", "origin", "main")
-        self.git("checkout", "-q", "-b", "feat/x")
-        self.commit({"app.py": "a = 1\nb = 2\nc = 30\n", "docs.md": "old words\n"}, "change c")
-        self.git("push", "-q", "-u", "origin", "feat/x")   # the head that was verified
+        template = type(self).template(self.env)
+        shutil.copytree(template / "origin.git", self.tmp / "origin.git", symlinks=True)
+        shutil.copytree(template / "repo", self.repo, symlinks=True)
+        self.git("remote", "set-url", "origin", str(self.tmp / "origin.git"))
+
+    @classmethod
+    def template(cls, env):
+        if "_template" not in cls.__dict__:
+            tmp = tempfile.TemporaryDirectory()
+            cls.addClassCleanup(tmp.cleanup)
+            root = Path(tmp.name)
+            git = lambda *a, cwd=root / "repo": subprocess.run(["git", *a], cwd=cwd, env=env, capture_output=True, check=True)
+
+            def commit(files, message):
+                for name, text in files.items():
+                    (root / "repo" / name).write_text(text)
+                git("add", "-A")
+                git("commit", "-q", "-m", message)
+            git("init", "-q", "--bare", "-b", "main", str(root / "origin.git"), cwd=root)
+            git("clone", "-q", str(root / "origin.git"), str(root / "repo"), cwd=root)
+            commit({"app.py": "a = 1\nb = 2\nc = 3\n", "README.md": "# app\n"}, "init")
+            git("push", "-q", "-u", "origin", "main")
+            git("checkout", "-q", "-b", "feat/x")
+            commit({"app.py": "a = 1\nb = 2\nc = 30\n", "docs.md": "old words\n"}, "change c")
+            git("push", "-q", "-u", "origin", "feat/x")   # the head that was verified
+            cls._template = root
+        return cls._template
 
     def git(self, *args, cwd=None, check=True):
         return subprocess.run(["git", *args], cwd=cwd or self.repo, env=self.env, capture_output=True, text=True, check=check).stdout.strip()
@@ -677,15 +700,20 @@ class Patch(RepoCase):
         self.assertIn("patch: changed", out)
         self.assertIn("next: nothing to re-verify — only wording changed", out)
 
+    def changed(self, files):
+        real = {k: getattr(ps, k) for k in ("sh", "patch_id", "changed_files")}
+        self.addCleanup(vars(ps).update, real)
+        vars(ps).update(sh=lambda cmd, check=True: cmd[-1], changed_files=lambda fork, rev: set(files),
+                        patch_id=lambda fork, rev, path=None: f"{rev}:{path}")
+        return ps.patch_lines("origin/main", "was", "head")[1]
+
     def test_a_code_file_named_like_a_wording_file_gets_a_verifier(self):
         for name in ("license.py", "Notice.tsx", "changelog.ts", "page.mdx"):
-            self.commit({name: f"{name} changed\n"}, f"touch {name}")
-            self.assertIn(f"next: one verifier — rerun the checks and the behavior check that cover {name} ", self.patch()[1], name)
-            self.git("push", "-q", "origin", "feat/x")
+            self.assertIn(f"next: one verifier — rerun the checks and the behavior check that cover {name} ", self.changed([name]), name)
 
     def test_license_changelog_and_notice_are_wording(self):
-        self.commit({"LICENSE": "MIT\n", "CHANGELOG": "1.0\n", "notice.txt": "n\n", "guide.rst": "g\n"}, "wording")
-        self.assertIn("next: nothing to re-verify — only wording changed", self.patch()[1])
+        self.assertIn("next: nothing to re-verify — only wording changed",
+                      self.changed(["LICENSE", "CHANGELOG", "notice.txt", "guide.rst", "docs/a.md", "x.adoc"]))
 
     def test_a_file_name_git_would_quote_is_still_compared(self):
         for name in ('has"quote.py', "한글.py"):
@@ -746,15 +774,6 @@ class HeldReplies(unittest.TestCase):
         ps.mark_held(s["items"], self.draft(s["items"][0]))
         return s
 
-    def test_the_setting_is_read_from_the_environment_file(self):
-        for line in ("- review replies: draft", "review replies: draft", "- `review replies`: draft", "* **Review replies**: `draft`",
-                     "- review replies： draft"):
-            self.assertEqual(ps.replies_mode(None, "/e.md", f"## Shipping\n{line}\n")[0], "draft", line)
-        for text in ("", "## Shipping\n- before the PR: preview\n", "- review replies: post\n", "- review replies: drafts-later\n",
-                     "we used to have review replies: draft\n"):
-            self.assertEqual(ps.replies_mode(None, "/e.md", text), ("post", ""), text)
-        self.assertEqual(ps.replies_mode(None, "", ""), ("post", ""))
-
     def test_a_file_that_cannot_be_read_holds_replies_since_the_line_may_be_in_it(self):
         mode, why = ps.replies_mode(None, "/gone.md", None)
         self.assertEqual(mode, "draft")
@@ -798,6 +817,11 @@ class HeldReplies(unittest.TestCase):
         out = "\n".join(ps.render(s, v))
         self.assertIn("new comment since a draft (fixed abc1234): read the thread again, don't redo that fix: also the caller", out)
         self.assertNotIn("held replies", out)
+        s = snap(checks=[run()], threads=[thread(comment(USER, "rename this", cid=10), comment(USER, "still wrong for empty input", cid=12))])
+        ps.mark_held(s["items"], self.draft(first["items"][0], verdict="answered", commit=""))
+        v = decide(s)
+        self.assertIn("comments — 1 open", v["next"][0])
+        self.assertIn("new comment since a draft (answered)", "\n".join(ps.render(s, v)))
 
     def test_only_the_comment_that_was_drafted_is_held(self):
         s = snap(checks=[run()], threads=[thread(comment(USER, "rename this", cid=10)), thread(comment(USER, "why a map?", cid=30))])
@@ -1020,9 +1044,12 @@ class HeldRepliesOnDisk(RepoCase):
         self.addCleanup(watch.stdout.close)
         self.addCleanup(watch.wait)
         self.addCleanup(watch.kill)
-        watch.stdout.readline()   # its first poll is done: it holds the state it read at its start
+        lines = queue.Queue()
+        threading.Thread(target=lambda: [lines.put(l) for l in watch.stdout], daemon=True).start()
+        lines.get(timeout=60)     # its first poll is done: it holds the state it read at its start
         self.assertIn("replies: draft — --hold-replies", self.status("--hold-replies")[1])
-        time.sleep(2.5)           # the watch polls and writes its state at least once more
+        with contextlib.suppress(queue.Empty):
+            lines.get(timeout=20)
         self.assertIn("replies: draft — --hold-replies", self.status()[1])
         self.assertIn("draft each reply, post nothing", self.status()[1])
 

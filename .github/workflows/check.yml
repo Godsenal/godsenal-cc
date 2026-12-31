@@ -20,4 +20,5 @@ jobs:
             python3 scripts/check.py
           fi
       - name: Runner tests
-        run: python3 -m unittest discover -s scripts
+        timeout-minutes: 15
+        run: python3 scripts/run-tests --durations 25

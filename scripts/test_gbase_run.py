@@ -1,4 +1,4 @@
-"""Tests for scripts/gbase-run against a fake claude. Run: python3 -m unittest discover -s scripts"""
+"""Tests for scripts/gbase-run against a fake claude. Run: python3 scripts/run-tests test_gbase_run"""
 import importlib.machinery
 import importlib.util
 import json
@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -228,9 +229,18 @@ class GbaseRunTest(unittest.TestCase):
                     "GITHUB_TOKEN": "stale", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
                     "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",
                     "DOTFILES": str(self.tmp / "dot"),  # no dotfiles accounts unless a test writes them
-                    "GIT_CONFIG_GLOBAL": str(self.tmp / "no-gitconfig")}  # the developer's gbase.branchPrefix stays out
+                    "GIT_CONFIG_GLOBAL": str(self.tmp / "no-gitconfig"),  # the developer's gbase.branchPrefix stays out
+                    "GBASE_RUN_POLL": "0.2",
+                    "PATH": f"{self.no_gh()}{os.pathsep}{os.environ['PATH']}"}
         for k in ("GBASE_ASK_CMD", "GBASE_ACCOUNTS", "CLAUDE_CONFIG_DIR", "GBASE_NOTIFY_CMD"):
             self.env.pop(k, None)
+
+    def no_gh(self):
+        bin_dir = self.tmp / "no-gh"
+        bin_dir.mkdir()
+        (bin_dir / "gh").write_text("#!/bin/sh\nexit 1\n")
+        (bin_dir / "gh").chmod(0o755)
+        return bin_dir
 
     def seed_answers(self, answers):
         run_dir = self.tmp / "home" / "runs" / "r1"
@@ -261,6 +271,7 @@ class GbaseRunTest(unittest.TestCase):
         self.assertEqual(result["questions"], [{"question": "Q?", "recommend": "A", "options": ["B"]}])
         self.assertIsNone(result["settle"])
         self.assertIsNone(result["pr_url"])
+        self.assertEqual(result["reported_problems"], [])
         status = json.loads(self.run_cli("status", result["run_id"])[0].stdout)
         self.assertEqual(status["status"], "done")
         listed = [json.loads(line) for line in self.run_cli("list")[1]]
@@ -291,30 +302,10 @@ class GbaseRunTest(unittest.TestCase):
         self.assertIsNone(result["risk"])
         self.assertIsNone(result["tokens"], "no event carried usage")
 
-    def test_risk_of_reads_only_a_filled_tier_on_the_risk_line(self):
-        for text, want in (("**위험도** medium (x) · two-way", "medium"), ("- Risk: HIGH", "high"),
-                           ("## Risk\nhigh-level plan", None), ("Risk: low-level", None),
-                           ("**위험도** <low / medium / high> (<path>)", None)):
-            self.assertEqual(gbase_run.risk_of(text), want, text)
-
     def test_an_unreadable_pr_body_path_still_finishes_the_run(self):
         _, out = self.run_cli("--repo", str(self.repo), "--slot", "work", "--task", "T", "--model", "longbody")
         result = json.loads(Path(out[-1]).read_text())
         self.assertEqual((result["status"], result["risk"]), ("done", None))
-
-    def test_a_resume_adds_its_tokens_and_a_later_risk_wins(self):
-        s = {"results": [], "cost_usd": 1.0, "tokens": {"fresh": 1, "cache_read": 2, "output": 3},
-             "main_tokens": {"fresh": 1, "cache_read": 1, "output": 1}, "risk": "low"}
-        gbase_run.merge_session(s, {"results": [], "cost_usd": 1.5, "tokens": {"fresh": 10, "cache_read": 20, "output": 30},
-                                    "main_tokens": {"fresh": 5, "cache_read": 5, "output": 5}, "risk": "high"}, resumed=True)
-        gbase_run.merge_session(s, {"results": [], "cost_usd": 1.6, "tokens": None, "risk": None, "split": False}, resumed=True)
-        self.assertEqual((s["tokens"], s["risk"]), ({"fresh": 11, "cache_read": 22, "output": 33}, "high"))
-        self.assertEqual(gbase_run.tokens_out(s), {"fresh": 11, "cache_read": 22, "output": 33},
-                         "one session without the split leaves the run's subagent count unknown")
-        self.assertEqual(gbase_run.run_tokens([{"fresh": 1, "cache_read": 1, "output": 1,
-                                                "subagent": {"fresh": 0, "cache_read": 1, "output": 0}},
-                                               None, {"fresh": 2, "cache_read": 2, "output": 2}]),
-                         {"fresh": 3, "cache_read": 3, "output": 3})
 
     def test_settle_reports_local_fixes_without_pushing(self):
         _, out = self.run_cli("--repo", str(self.repo), "--slot", "settle", "--model", "settle")
@@ -394,33 +385,6 @@ class GbaseRunTest(unittest.TestCase):
         self.assertEqual(self.ask("Set retries to 1?"), "")
         self.assertEqual(self.ask("port it to c#"), "csharp")
         self.assertEqual(self.ask("Port it to C?"), "")
-
-    def test_decision_lines_parse_into_parts(self):
-        lines = ["결정 필요: rename a → b? → 열어둠 (draft) (추천: 고침; 다른 선택지: x → y / z (w)) · AGENT_ASK_CMD 에 넘김",
-                 "결정 필요: x → y (다른 선택지: z)", "결정 필요: merge → 하지 않음 (사람이 할 일: gh pr merge 7)",
-                 "결정 필요: no arrow (aside)", "결정 필요: Pick A · B? → A · B"]
-        parsed = [gbase_run.parse_decision(line) for line in lines]
-        self.assertEqual([d.pop("text") for d in parsed], lines)
-        self.assertEqual([d.pop("incomplete") for d in parsed], [False] * 5)
-        self.assertEqual(parsed, [
-            {"question": "rename a → b?", "applied": "열어둠 (draft)", "recommend": "고침", "options": ["x → y", "z (w)"], "human": None},
-            {"question": "x", "applied": "y", "recommend": None, "options": ["z"], "human": None},
-            {"question": "merge", "applied": "하지 않음", "recommend": None, "options": [], "human": "gh pr merge 7"},
-            {"question": "no arrow (aside)", "applied": None, "recommend": None, "options": [], "human": None},
-            {"question": "Pick A · B?", "applied": "A · B", "recommend": None, "options": [], "human": None}])
-
-    def test_a_decision_that_points_at_the_report_is_incomplete(self):
-        # run 20261102-121409-work-3e7261: the question is only in final.md
-        d = gbase_run.parse_decision("결정 필요: 위 2건을 확인해 주세요. 그대로 두면 이 PR 상태대로 머지 대기입니다.")
-        self.assertEqual((d["recommend"], d["options"], d["incomplete"]), (None, [], True))
-        self.assertTrue(gbase_run.parse_decision("결정 필요: 이 PR의 2건 → 그대로 둠")["incomplete"])
-        self.assertFalse(gbase_run.parse_decision("결정 필요: 위 2건 → 둠 (추천: 고침)")["incomplete"])  # 추천 says what
-        # run 20261102-235341-work-bae706: self-contained, so not incomplete; the prompt had put push out of scope,
-        # which headless.md now keeps from becoming a decision at all
-        d = gbase_run.parse_decision("결정 필요: `feat/feedback`를 원격에 올리거나 PR을 열려면 쓸 수 있는 remote를 정하고 "
-                                     "push를 따로 요청해 주세요")
-        self.assertFalse(d["incomplete"])
-        self.assertFalse(gbase_run.parse_decision("결정 필요: 위험한 마이그레이션을 지금 돌릴까요? → 안 돌림")["incomplete"])
 
     def test_question_matches_a_pasted_full_report_line(self):
         self.seed_answers([
@@ -519,24 +483,6 @@ class GbaseRunTest(unittest.TestCase):
         r, _ = self.run_cli("--repo", str(self.repo), "--slot", "work")
         self.assertIn("needs --task", r.stderr)
 
-    def test_review_table_and_missing_plugin(self):
-        table = "| # | severity | file:line | finding | action |\n|---|---|---|---|---|\n| 1 | high | `a.py:1` | x | y |\n"
-        self.assertEqual(gbase_run.final_text([table, "기다리던 작업이 끝났습니다."]), table)
-        late = "한도에 닿아 멈춥니다\n환경 문제: CI 로그 조회가 빈 출력으로 끝남 → 웹 API로 읽음\n"
-        self.assertEqual(gbase_run.final_text([table, late]), table)
-        self.assertEqual(len(gbase_run.merge_reviews({"a": gbase_run.final_text([table, late])})), 1)
-        self.assertEqual([p["outcome"] for p in gbase_run.report(table + "\n" + late)["reported_problems"]], ["웹 API로 읽음"])
-        with self.assertRaises(SystemExit):
-            gbase_run.plugin_dirs("content", "/nope:content-common")
-
-    def test_review_rows_read_the_built_in_labels(self):
-        table = ("| # | severity | file:line | finding | action |\n|---|---|---|---|---|\n"
-                 "| 1 | **important** | `src/page.mjs:4` | drops the last item | auto-fixed |\n"
-                 "| 2 | nit | `src/page.mjs:3` | no page check | needs decision |\n"
-                 "| 3 | blocker | `src/page.mjs:9` | unknown label | noted |\n")
-        self.assertEqual([(r["severity"], r["location"]) for r in gbase_run.review_rows(table)],
-                         [("medium", "src/page.mjs:4"), ("low", "src/page.mjs:3")])
-
     def test_stop_ends_the_session_process_group(self):
         runner = subprocess.Popen([sys.executable, str(RUNNER), "--repo", str(self.repo), "--slot", "ship", "--model", "hang"],
                                   env=self.env, stdout=subprocess.DEVNULL)
@@ -547,6 +493,9 @@ class GbaseRunTest(unittest.TestCase):
                 break
             time.sleep(0.1)
         child = int(pids[0].read_text())
+        # reap the runner as it exits: a zombie answers kill(pid, 0), so stop would wait its whole deadline
+        reaper = threading.Thread(target=runner.wait, daemon=True)
+        reaper.start()
         r, out = self.run_cli("stop", pids[0].parent.name, "--reason", "TTL만 넣는 작업이라 끊음")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual((json.loads(out[-1])["stopped_by"], json.loads(out[-1])["stop_reason"]),
@@ -588,11 +537,6 @@ class GbaseRunTest(unittest.TestCase):
         self.assertEqual(([w[:8] for w in result["warnings"]], result["gaps"], result["status"]), (["계정 목록 없음"], [], "done"))
         self.assertIn(gh, Path(result["sessions"]["problems"]["final_path"]).read_text())
 
-    def test_a_run_that_reports_no_environment_problem_has_an_empty_list(self):
-        _, out = self.run_cli("--repo", str(self.repo), "--slot", "ship", "--model", "haiku")
-        result = json.loads(Path(out[-1]).read_text())
-        self.assertEqual((result["reported_problems"], len(result["decisions"])), ([], 1))
-
     def test_environment_problems_of_a_resumed_session_join_the_first_ones_once_each(self):
         _, out = self.run_cli("--repo", str(self.repo), "--slot", "work", "--task", "T", "--ship-owner", "agent",
                               "--model", "stops")
@@ -601,18 +545,6 @@ class GbaseRunTest(unittest.TestCase):
         self.assertEqual([(p["problem"], p["outcome"]) for p in result["reported_problems"]],
                          [("verify 블록의 `make lint` 없음", "린트 건너뜀"), ("CI 로그 조회가 빈 출력으로 끝남", "웹 API로 읽음")])
         self.assertEqual(result["pr_url"], "https://github.com/o/r/pull/12")
-
-    def test_parse_problem_splits_on_the_last_arrow(self):
-        self.assertEqual(gbase_run.parse_problem("환경 문제: a → b 리다이렉트가 404 → 캐시본을 읽음"),
-                         {"text": "환경 문제: a → b 리다이렉트가 404 → 캐시본을 읽음", "problem": "a → b 리다이렉트가 404",
-                          "outcome": "캐시본을 읽음"})
-
-    def test_a_line_that_reports_no_environment_problem_is_not_recorded(self):
-        text = ("환경 문제: 없음\n환경 문제: \n환경 문제: 없음 → 없음\n환경 문제: None.\n"
-                "환경 문제: <안 된 것> → <대신 한 것, 또는 못 한 것>\n환경 문제: [안 된 것] → [대신 한 것 또는 못 한 것]\n"
-                "환경 문제: 없음이라고 적힌 설정 파일 → 기본값으로 진행\n환경 문제: scripts/lint.sh 없음\n")
-        self.assertEqual([(p["problem"], p["outcome"]) for p in gbase_run.report(text)["reported_problems"]],
-                         [("없음이라고 적힌 설정 파일", "기본값으로 진행"), ("scripts/lint.sh 없음", None)])
 
     def test_a_bare_task_prompt_carries_the_environment_problem_line(self):
         folder = self.tmp / "tasks" / "p"
@@ -756,12 +688,6 @@ class GbaseRunTest(unittest.TestCase):
         unshipped = lambda text: gbase_run.unshipped("work", "agent", [text], result["cwd"], result["base"]["ref"])
         self.assertEqual((unshipped(ship), unshipped(ship + "\npreview: /g/preview-feat-x.md")), ("pr:", None))
 
-    def test_the_review_policy_lines_become_the_reviewers_and_labels_the_caller_asks_for(self):
-        r = gbase_run.report("ship: local feat/x @abc1234 — 1 commits, not pushed\nreviewers: alice, acme/backend\nlabels: needs-review, area: api\n")
-        self.assertEqual((r["reviewers"], r["labels"]), (["alice", "acme/backend"], ["needs-review", "area: api"]))
-        r = gbase_run.report("review policy: reviewers alice — from /e.md\nrequested reviewers: bob\n")
-        self.assertEqual((r.get("reviewers"), r.get("labels")), (None, None))
-
     def test_a_run_that_holds_reply_drafts_is_not_resumed_to_push_them(self):
         _, out = self.run_cli("--repo", str(self.repo), "--slot", "work", "--task", "T", "--ship-owner", "agent",
                               "--model", "held", "--worktree", "hr")
@@ -816,29 +742,6 @@ class GbaseRunTest(unittest.TestCase):
             self.assertEqual((result[field], result["followups"], result["pr_url"]), (limit, ["PR 열기"], None), caps)
             self.assertNotIn("resumed", result["sessions"]["stops"])
             self.assertFalse((Path(result["run_dir"]) / "resume-args").exists())
-
-    def test_a_resumed_or_wrap_up_session_keeps_its_errors_and_how_it_ended(self):
-        s = {"results": ["a"], "cost_usd": 1.0, "tool_uses": 3, "turns": 4, "errors": ["e1"], "end_error": None}
-        gbase_run.merge_session(s, {"results": ["b"], "cost_usd": 1.5, "tool_uses": 2, "turns": 1, "errors": ["e2"],
-                                    "end_error": "limit", "capped": "turns", "exit_code": 1}, resumed=True)
-        self.assertEqual((s["tool_uses"], s["turns"], s["errors"], s["end_error"], s["capped"], s["exit_code"]),
-                         (5, 5, ["e1", "e2"], "limit", "turns", 1))
-
-    def test_a_resumed_session_reports_its_cost_from_the_start_of_the_session(self):
-        # run 20261031-224815-work-822870: the log's last total_cost_usd was 4.598 and result.json said 9.08
-        s = {"results": [], "cost_usd": 1.0}
-        spent = [gbase_run.merge_session(s, {"results": [], "cost_usd": c}, resumed=r) for c, r in (
-            (1.5, True),    # the same session on: $0.5 more
-            (None, True),   # a turn that ended on an API error carries no cost
-            (2.0, False),   # a fresh session after a usage limit counts from zero
-            (2.25, True),   # the shipping resume of that fresh session
-            (2.25, True))]  # a resume that spent nothing (the next account was at its limit too)
-        self.assertEqual((s["cost_usd"], spent), (3.75, [0.5, None, 2.0, 0.25, 0.0]))
-        # a fresh session that ended with no cost is still the one the next resume counts from
-        s = {"results": [], "cost_usd": 1.5}
-        gbase_run.merge_session(s, {"results": [], "cost_usd": None, "session_id": "s-b"}, resumed=False)
-        self.assertEqual((gbase_run.merge_session(s, {"results": [], "cost_usd": 0.25}, resumed=True), s["cost_usd"]),
-                         (0.25, 1.75))
 
     def test_a_run_that_reaches_the_turn_cap_wraps_up_and_reports_what_is_left(self):
         _, out = self.run_cli("--repo", str(self.repo), "--slot", "work", "--task", "T", "--ship-owner", "agent",
@@ -944,12 +847,6 @@ class GbaseRunTest(unittest.TestCase):
             self.assertEqual(result["pr_url"], "https://github.com/o/r/pull/64")
             self.assertEqual(any("gbase:go 없이" in g for g in result["gaps"]), gap, models)
 
-    def test_subagent_skills_carry_over_a_handoff_to_the_next_account(self):
-        s = {"results": ["a"], "skills": ["gbase:go"], "subagent_skills": ["gbase:polish"]}
-        gbase_run.merge_session(s, {"results": ["b"], "skills": ["gbase:monitor"], "subagent_skills": ["gbase:review"]}, resumed=True)
-        self.assertEqual((s["skills"], s["subagent_skills"]),
-                         (["gbase:go", "gbase:monitor"], ["gbase:polish", "gbase:review"]))
-
     def test_an_unreached_behavior_check_and_a_differing_input_are_recorded_as_unverified(self):
         evidence = [
             {"step": "behavior", "result": "open", "command": "/verify login", "detail": "no simulator"},
@@ -1019,17 +916,6 @@ class GbaseRunTest(unittest.TestCase):
         self.assertEqual(json.loads(Path(out[-1]).read_text())["branch"], "gbase/lessons")
         self.assertFalse(Path(f"{first}-pr5-pr5").exists())
 
-    def test_settle_finds_the_branch_pr_without_a_pr_line(self):
-        bin_dir = self.tmp / "bin"
-        bin_dir.mkdir()
-        (bin_dir / "gh").write_text("#!/bin/sh\necho https://github.com/o/r/pull/33\n")
-        (bin_dir / "gh").chmod(0o755)
-        self.env["PATH"] = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
-        _, out = self.run_cli("--repo", str(self.repo), "--slot", "settle", "--model", "settle")
-        self.assertEqual(json.loads(Path(out[-1]).read_text())["pr_url"], "https://github.com/o/r/pull/33")
-        _, out = self.run_cli("--repo", str(self.repo), "--slot", "ship")
-        self.assertIsNone(json.loads(Path(out[-1]).read_text())["pr_url"])  # an orchestrator-owned run opens no PR to look up
-
     def fake_gh(self, url):
         bin_dir = self.tmp / "bin"
         bin_dir.mkdir()
@@ -1037,14 +923,19 @@ class GbaseRunTest(unittest.TestCase):
         (bin_dir / "gh").chmod(0o755)
         self.env["PATH"] = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
 
-    def test_agent_owned_work_run_finds_its_pr_without_a_pr_line(self):
+    def test_a_run_that_owns_the_pr_finds_it_without_a_pr_line(self):
         self.fake_gh("https://github.com/o/r/pull/64")
-        _, out = self.run_cli("--repo", str(self.repo), "--slot", "work", "--task", "T", "--ship-owner", "agent",
-                              "--model", "settled")
-        result = json.loads(Path(out[-1]).read_text())
-        self.assertEqual((result["pr_url"], result["settle"]), ("https://github.com/o/r/pull/64", "settle: 사람 필요 @7b0a03f"))
-        _, out = self.run_cli("--repo", str(self.repo), "--slot", "work", "--task", "T", "--model", "settled")
-        self.assertIsNone(json.loads(Path(out[-1]).read_text())["pr_url"])  # an orchestrator-owned run opens no PR
+        for args, want in (
+                (("--slot", "settle", "--model", "settle"), "https://github.com/o/r/pull/64"),
+                (("--slot", "work", "--task", "T", "--ship-owner", "agent", "--model", "settled"), "https://github.com/o/r/pull/64"),
+                (("--slot", "work", "--task", "T", "--model", "settled"), None),  # an orchestrator-owned run opens no PR to look up
+                (("--slot", "ship",), None)):
+            with self.subTest(args=args):
+                _, out = self.run_cli("--repo", str(self.repo), *args)
+                result = json.loads(Path(out[-1]).read_text())
+                self.assertEqual(result["pr_url"], want)
+                if "agent" in args:
+                    self.assertEqual(result["settle"], "settle: 사람 필요 @7b0a03f")
 
     def test_dir_runs_task_and_content_in_a_plain_folder(self):
         folder = self.tmp / "tasks" / "carousel"
@@ -1563,6 +1454,121 @@ class GbaseRunTest(unittest.TestCase):
         run.mkdir(parents=True)
         (run / "result.json").write_text(json.dumps({"run_id": "r1", "status": "running", "pid": 999999}))
         self.assertEqual(json.loads(self.run_cli("status", "r1")[0].stdout)["status"], "dead")
+
+
+class Parsing(unittest.TestCase):
+
+    def test_risk_of_reads_only_a_filled_tier_on_the_risk_line(self):
+        for text, want in (("**위험도** medium (x) · two-way", "medium"), ("- Risk: HIGH", "high"),
+                           ("## Risk\nhigh-level plan", None), ("Risk: low-level", None),
+                           ("**위험도** <low / medium / high> (<path>)", None)):
+            self.assertEqual(gbase_run.risk_of(text), want, text)
+
+    def test_a_resume_adds_its_tokens_and_a_later_risk_wins(self):
+        s = {"results": [], "cost_usd": 1.0, "tokens": {"fresh": 1, "cache_read": 2, "output": 3},
+             "main_tokens": {"fresh": 1, "cache_read": 1, "output": 1}, "risk": "low"}
+        gbase_run.merge_session(s, {"results": [], "cost_usd": 1.5, "tokens": {"fresh": 10, "cache_read": 20, "output": 30},
+                                    "main_tokens": {"fresh": 5, "cache_read": 5, "output": 5}, "risk": "high"}, resumed=True)
+        gbase_run.merge_session(s, {"results": [], "cost_usd": 1.6, "tokens": None, "risk": None, "split": False}, resumed=True)
+        self.assertEqual((s["tokens"], s["risk"]), ({"fresh": 11, "cache_read": 22, "output": 33}, "high"))
+        self.assertEqual(gbase_run.tokens_out(s), {"fresh": 11, "cache_read": 22, "output": 33},
+                         "one session without the split leaves the run's subagent count unknown")
+        self.assertEqual(gbase_run.run_tokens([{"fresh": 1, "cache_read": 1, "output": 1,
+                                                "subagent": {"fresh": 0, "cache_read": 1, "output": 0}},
+                                               None, {"fresh": 2, "cache_read": 2, "output": 2}]),
+                         {"fresh": 3, "cache_read": 3, "output": 3})
+
+    def test_decision_lines_parse_into_parts(self):
+        lines = ["결정 필요: rename a → b? → 열어둠 (draft) (추천: 고침; 다른 선택지: x → y / z (w)) · AGENT_ASK_CMD 에 넘김",
+                 "결정 필요: x → y (다른 선택지: z)", "결정 필요: merge → 하지 않음 (사람이 할 일: gh pr merge 7)",
+                 "결정 필요: no arrow (aside)", "결정 필요: Pick A · B? → A · B"]
+        parsed = [gbase_run.parse_decision(line) for line in lines]
+        self.assertEqual([d.pop("text") for d in parsed], lines)
+        self.assertEqual([d.pop("incomplete") for d in parsed], [False] * 5)
+        self.assertEqual(parsed, [
+            {"question": "rename a → b?", "applied": "열어둠 (draft)", "recommend": "고침", "options": ["x → y", "z (w)"], "human": None},
+            {"question": "x", "applied": "y", "recommend": None, "options": ["z"], "human": None},
+            {"question": "merge", "applied": "하지 않음", "recommend": None, "options": [], "human": "gh pr merge 7"},
+            {"question": "no arrow (aside)", "applied": None, "recommend": None, "options": [], "human": None},
+            {"question": "Pick A · B?", "applied": "A · B", "recommend": None, "options": [], "human": None}])
+
+    def test_a_decision_that_points_at_the_report_is_incomplete(self):
+        # run 20261102-121409-work-3e7261: the question is only in final.md
+        d = gbase_run.parse_decision("결정 필요: 위 2건을 확인해 주세요. 그대로 두면 이 PR 상태대로 머지 대기입니다.")
+        self.assertEqual((d["recommend"], d["options"], d["incomplete"]), (None, [], True))
+        self.assertTrue(gbase_run.parse_decision("결정 필요: 이 PR의 2건 → 그대로 둠")["incomplete"])
+        self.assertFalse(gbase_run.parse_decision("결정 필요: 위 2건 → 둠 (추천: 고침)")["incomplete"])  # 추천 says what
+        # run 20261102-235341-work-bae706: self-contained, so not incomplete; the prompt had put push out of scope,
+        # which headless.md now keeps from becoming a decision at all
+        d = gbase_run.parse_decision("결정 필요: `feat/feedback`를 원격에 올리거나 PR을 열려면 쓸 수 있는 remote를 정하고 "
+                                     "push를 따로 요청해 주세요")
+        self.assertFalse(d["incomplete"])
+        self.assertFalse(gbase_run.parse_decision("결정 필요: 위험한 마이그레이션을 지금 돌릴까요? → 안 돌림")["incomplete"])
+
+    def test_review_table_and_missing_plugin(self):
+        table = "| # | severity | file:line | finding | action |\n|---|---|---|---|---|\n| 1 | high | `a.py:1` | x | y |\n"
+        self.assertEqual(gbase_run.final_text([table, "기다리던 작업이 끝났습니다."]), table)
+        late = "한도에 닿아 멈춥니다\n환경 문제: CI 로그 조회가 빈 출력으로 끝남 → 웹 API로 읽음\n"
+        self.assertEqual(gbase_run.final_text([table, late]), table)
+        self.assertEqual(len(gbase_run.merge_reviews({"a": gbase_run.final_text([table, late])})), 1)
+        self.assertEqual([p["outcome"] for p in gbase_run.report(table + "\n" + late)["reported_problems"]], ["웹 API로 읽음"])
+        with self.assertRaises(SystemExit):
+            gbase_run.plugin_dirs("content", "/nope:content-common")
+
+    def test_review_rows_read_the_built_in_labels(self):
+        table = ("| # | severity | file:line | finding | action |\n|---|---|---|---|---|\n"
+                 "| 1 | **important** | `src/page.mjs:4` | drops the last item | auto-fixed |\n"
+                 "| 2 | nit | `src/page.mjs:3` | no page check | needs decision |\n"
+                 "| 3 | blocker | `src/page.mjs:9` | unknown label | noted |\n")
+        self.assertEqual([(r["severity"], r["location"]) for r in gbase_run.review_rows(table)],
+                         [("medium", "src/page.mjs:4"), ("low", "src/page.mjs:3")])
+
+    def test_parse_problem_splits_on_the_last_arrow(self):
+        self.assertEqual(gbase_run.parse_problem("환경 문제: a → b 리다이렉트가 404 → 캐시본을 읽음"),
+                         {"text": "환경 문제: a → b 리다이렉트가 404 → 캐시본을 읽음", "problem": "a → b 리다이렉트가 404",
+                          "outcome": "캐시본을 읽음"})
+
+    def test_a_line_that_reports_no_environment_problem_is_not_recorded(self):
+        text = ("환경 문제: 없음\n환경 문제: \n환경 문제: 없음 → 없음\n환경 문제: None.\n"
+                "환경 문제: <안 된 것> → <대신 한 것, 또는 못 한 것>\n환경 문제: [안 된 것] → [대신 한 것 또는 못 한 것]\n"
+                "환경 문제: 없음이라고 적힌 설정 파일 → 기본값으로 진행\n환경 문제: scripts/lint.sh 없음\n")
+        self.assertEqual([(p["problem"], p["outcome"]) for p in gbase_run.report(text)["reported_problems"]],
+                         [("없음이라고 적힌 설정 파일", "기본값으로 진행"), ("scripts/lint.sh 없음", None)])
+
+    def test_the_review_policy_lines_become_the_reviewers_and_labels_the_caller_asks_for(self):
+        r = gbase_run.report("ship: local feat/x @abc1234 — 1 commits, not pushed\nreviewers: alice, acme/backend\nlabels: needs-review, area: api\n")
+        self.assertEqual((r["reviewers"], r["labels"]), (["alice", "acme/backend"], ["needs-review", "area: api"]))
+        r = gbase_run.report("review policy: reviewers alice — from /e.md\nrequested reviewers: bob\n")
+        self.assertEqual((r.get("reviewers"), r.get("labels")), (None, None))
+
+    def test_a_resumed_or_wrap_up_session_keeps_its_errors_and_how_it_ended(self):
+        s = {"results": ["a"], "cost_usd": 1.0, "tool_uses": 3, "turns": 4, "errors": ["e1"], "end_error": None}
+        gbase_run.merge_session(s, {"results": ["b"], "cost_usd": 1.5, "tool_uses": 2, "turns": 1, "errors": ["e2"],
+                                    "end_error": "limit", "capped": "turns", "exit_code": 1}, resumed=True)
+        self.assertEqual((s["tool_uses"], s["turns"], s["errors"], s["end_error"], s["capped"], s["exit_code"]),
+                         (5, 5, ["e1", "e2"], "limit", "turns", 1))
+
+    def test_a_resumed_session_reports_its_cost_from_the_start_of_the_session(self):
+        # run 20261031-224815-work-822870: the log's last total_cost_usd was 4.598 and result.json said 9.08
+        s = {"results": [], "cost_usd": 1.0}
+        spent = [gbase_run.merge_session(s, {"results": [], "cost_usd": c}, resumed=r) for c, r in (
+            (1.5, True),    # the same session on: $0.5 more
+            (None, True),   # a turn that ended on an API error carries no cost
+            (2.0, False),   # a fresh session after a usage limit counts from zero
+            (2.25, True),   # the shipping resume of that fresh session
+            (2.25, True))]  # a resume that spent nothing (the next account was at its limit too)
+        self.assertEqual((s["cost_usd"], spent), (3.75, [0.5, None, 2.0, 0.25, 0.0]))
+        # a fresh session that ended with no cost is still the one the next resume counts from
+        s = {"results": [], "cost_usd": 1.5}
+        gbase_run.merge_session(s, {"results": [], "cost_usd": None, "session_id": "s-b"}, resumed=False)
+        self.assertEqual((gbase_run.merge_session(s, {"results": [], "cost_usd": 0.25}, resumed=True), s["cost_usd"]),
+                         (0.25, 1.75))
+
+    def test_subagent_skills_carry_over_a_handoff_to_the_next_account(self):
+        s = {"results": ["a"], "skills": ["gbase:go"], "subagent_skills": ["gbase:polish"]}
+        gbase_run.merge_session(s, {"results": ["b"], "skills": ["gbase:monitor"], "subagent_skills": ["gbase:review"]}, resumed=True)
+        self.assertEqual((s["skills"], s["subagent_skills"]),
+                         (["gbase:go", "gbase:monitor"], ["gbase:polish", "gbase:review"]))
 
 
 if __name__ == "__main__":

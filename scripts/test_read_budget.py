@@ -66,10 +66,6 @@ class Budget(unittest.TestCase):
         self.assertEqual(m["total"], 62)
         self.assertTrue(any("route +session-start loads 62 characters" in p for p in rb.problems(budget)))
 
-    def test_the_repo_budget_holds(self):
-        rb.ROOT = self.old_root
-        self.assertEqual(rb.problems(), [])
-
 
 class Log(unittest.TestCase):
     def test_main_session_skills_and_plugin_reads_are_counted_subagents_are_not(self):

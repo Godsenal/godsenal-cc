@@ -1,4 +1,6 @@
 """go's stage-delta: the snapshot leaves the repo as it was, and each `next:` line follows from what changed."""
+import importlib.machinery
+import importlib.util
 import os
 import subprocess
 import tempfile
@@ -6,6 +8,9 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "plugins/base/skills/go/scripts/stage-delta"
+_loader = importlib.machinery.SourceFileLoader("stage_delta", str(SCRIPT))
+SD = importlib.util.module_from_spec(importlib.util.spec_from_loader("stage_delta", _loader))
+_loader.exec_module(SD)
 ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@e", "GIT_COMMITTER_NAME": "t",
        "GIT_COMMITTER_EMAIL": "t@e", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1", "AGENT_HEADLESS": "", "AGENT_SHIP_OWNER": ""}
 
@@ -328,63 +333,6 @@ class Polish(Repo):
         _, out = self.run_script("review")
         self.assertEqual(out, ["review delta: none", "next: nothing to polish"])
 
-    def test_a_code_line_with_a_trailing_comment_is_code(self):
-        self.mark()
-        self.write("src/a.ts", "export const a = 1;\nexport const b = 3; // was 2\n")
-        _, out = self.run_script("polish")
-        self.assertIn("src/a.ts: -2, +2", out)
-
-    def test_an_open_block_comment_does_not_hide_the_next_hunk(self):
-        body = ["/**", " * doc", " */", "export const a = 1;"] + [f"export const x{i} = {i};" for i in range(8)] + ["export const b = 2;"]
-        self.write("src/a.ts", "\n".join(body) + "\n")
-        self.mark()
-        changed = list(body)
-        changed[0] = "/** reworded"  # a hunk that opens a block comment and leaves it open
-        changed[-1] = "export const b = 5;"  # a later hunk with code
-        self.write("src/a.ts", "\n".join(changed) + "\n")
-        _, out = self.run_script("polish")
-        self.assertIn(f"src/a.ts: -{len(body)}, +{len(body)}", out)
-
-    def test_requirements_and_cmake_files_are_code(self):
-        self.write("requirements-dev.txt", "pytest==7\n")
-        self.write("CMakeLists.txt", "add_executable(a a.c)\n")
-        self.write("notes.txt", "prose\n")
-        self.mark()
-        self.write("requirements-dev.txt", "pytest==8\n")
-        self.write("CMakeLists.txt", "add_executable(a b.c)\n")
-        self.write("notes.txt", "more prose\n")
-        _, out = self.run_script("polish")
-        self.assertIn("CMakeLists.txt: -1, +1", out)
-        self.assertIn("requirements-dev.txt: -1, +1", out)
-        self.assertFalse(any(line.startswith("notes.txt") for line in out), out)
-
-    def test_a_line_that_only_starts_like_a_comment_is_code(self):
-        cases = {
-            "src/m.ts": ["  * b; // x", "/* a */ f(2);", "--i; // dec"],
-            "src/m.c": ["#define X 1 // y", "*/ foo();"],
-            "src/m.html": ["<!-- x --> <div>"],
-            "src/m.css": ["* { color: red } /* x */"],
-        }
-        for path, code in cases.items():
-            self.write(path, "\n".join(f"keep{i}();" for i in range(len(code))) + "\n")
-        self.mark()
-        for path, code in cases.items():
-            self.write(path, "\n".join(code) + "\n")
-        _, out = self.run_script("polish")
-        for path, code in cases.items():
-            self.assertIn(f"{path}: " + ", ".join([f"-{i + 1}" for i in range(len(code))] + [f"+{i + 1}" for i in range(len(code))]), out)
-
-    def test_comments_in_each_language_are_not_code(self):
-        cases = {"src/m.ts": ["// a", "/* b */", "/*", " * c", "*/"], "src/m.py": ["# a", '"""b"""'],
-                 "src/m.sql": ["-- a"], "src/m.html": ["<!-- a -->"], "src/m.css": ["/*", " * a", " */"]}
-        for path in cases:
-            self.write(path, "")
-        self.mark()
-        for path, comments in cases.items():
-            self.write(path, "\n".join(comments) + "\n")
-        _, out = self.run_script("polish")
-        self.assertTrue(out[-1].startswith("next: wait for the finder (code-review medium), then Step 3 of "), out)
-
     def test_a_binary_or_mode_change_is_code(self):
         self.write("img.bin", "a\0b")
         self.write("run.sh", "echo hi\n")
@@ -403,7 +351,6 @@ class Polish(Repo):
         _, out = self.run_script("polish")
         self.assertTrue(out[-1].startswith("next: wait for the finder (code-review medium), then Step 3 of "), out)
 
-
     def test_noprefix_does_not_cut_paths(self):
         self.git("config", "diff.noprefix", "true")
         self.write("b/a.ts", "export const a = 1;\n")
@@ -412,19 +359,63 @@ class Polish(Repo):
         _, out = self.run_script("polish")
         self.assertIn("b/a.ts: -1, +1", out)
 
+
+class CodeLines(unittest.TestCase):
+
+    def rows(self, before, after):
+        with tempfile.TemporaryDirectory() as tmp:
+            for side, files in (("a", before), ("b", after)):
+                for path, text in files.items():
+                    file = Path(tmp, side, path)
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_text(text)
+            diff = subprocess.run(["git", "diff", "--no-index", "--no-color", "--no-ext-diff", "--no-renames", "-U0",
+                                   "--src-prefix=", "--dst-prefix=", "a", "b"], cwd=tmp, env=ENV, capture_output=True, text=True)
+            self.assertIn(diff.returncode, (0, 1), diff.stderr)
+            return SD.rows(SD.code_lines(diff.stdout))
+
+    def test_a_code_line_with_a_trailing_comment_is_code(self):
+        self.assertEqual(self.rows({"src/a.ts": "export const a = 1;\nexport const b = 2;\n"},
+                                   {"src/a.ts": "export const a = 1;\nexport const b = 3; // was 2\n"}), ["src/a.ts: -2, +2"])
+
+    def test_an_open_block_comment_does_not_hide_the_next_hunk(self):
+        body = ["/**", " * doc", " */", "export const a = 1;"] + [f"export const x{i} = {i};" for i in range(8)] + ["export const b = 2;"]
+        changed = list(body)
+        changed[0] = "/** reworded"  # a hunk that opens a block comment and leaves it open
+        changed[-1] = "export const b = 5;"  # a later hunk with code
+        self.assertEqual(self.rows({"src/a.ts": "\n".join(body) + "\n"}, {"src/a.ts": "\n".join(changed) + "\n"}),
+                         [f"src/a.ts: -{len(body)}, +{len(body)}"])
+
+    def test_requirements_and_cmake_files_are_code(self):
+        self.assertEqual(self.rows({"requirements-dev.txt": "pytest==7\n", "CMakeLists.txt": "add_executable(a a.c)\n", "notes.txt": "prose\n"},
+                                   {"requirements-dev.txt": "pytest==8\n", "CMakeLists.txt": "add_executable(a b.c)\n", "notes.txt": "more prose\n"}),
+                         ["CMakeLists.txt: -1, +1", "requirements-dev.txt: -1, +1"])
+
+    def test_a_line_that_only_starts_like_a_comment_is_code(self):
+        cases = {
+            "src/m.ts": ["  * b; // x", "/* a */ f(2);", "--i; // dec"],
+            "src/m.c": ["#define X 1 // y", "*/ foo();"],
+            "src/m.html": ["<!-- x --> <div>"],
+            "src/m.css": ["* { color: red } /* x */"],
+        }
+        before = {path: "\n".join(f"keep{i}();" for i in range(len(code))) + "\n" for path, code in cases.items()}
+        after = {path: "\n".join(code) + "\n" for path, code in cases.items()}
+        self.assertEqual(self.rows(before, after), sorted(
+            f"{path}: " + ", ".join([f"-{i + 1}" for i in range(len(code))] + [f"+{i + 1}" for i in range(len(code))])
+            for path, code in cases.items()))
+
+    def test_comments_in_each_language_are_not_code(self):
+        cases = {"src/m.ts": ["// a", "/* b */", "/*", " * c", "*/"], "src/m.py": ["# a", '"""b"""'],
+                 "src/m.sql": ["-- a"], "src/m.html": ["<!-- a -->"], "src/m.css": ["/*", " * a", " */"]}
+        self.assertEqual(self.rows({path: "" for path in cases}, {path: "\n".join(c) + "\n" for path, c in cases.items()}), [])
+
     def test_a_star_line_outside_a_known_block_is_code(self):
-        self.write("src/a.ts", "export const z = 0\n  * height\n")
-        self.mark()
-        self.write("src/a.ts", "export const z = 0\n  * (height + pad)\n")
-        _, out = self.run_script("polish")
-        self.assertIn("src/a.ts: -2, +2", out)
+        self.assertEqual(self.rows({"src/a.ts": "export const z = 0\n  * height\n"},
+                                   {"src/a.ts": "export const z = 0\n  * (height + pad)\n"}), ["src/a.ts: -2, +2"])
 
     def test_a_string_built_from_a_triple_quoted_literal_is_code(self):
-        self.write("q.py", "Q = 1\n'''SELECT a'''.format(x)\n")
-        self.mark()
-        self.write("q.py", "Q = 1\n'''SELECT b'''.format(x)\n")
-        _, out = self.run_script("polish")
-        self.assertIn("q.py: -2, +2", out)
+        self.assertEqual(self.rows({"q.py": "Q = 1\n'''SELECT a'''.format(x)\n"}, {"q.py": "Q = 1\n'''SELECT b'''.format(x)\n"}),
+                         ["q.py: -2, +2"])
 
 
 class Review(Repo):

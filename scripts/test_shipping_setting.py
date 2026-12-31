@@ -131,6 +131,14 @@ class SameLineFormat(unittest.TestCase):
                 self.assertTrue(ps.long_lived("stage", "main", text))
                 self.assertFalse(ps.long_lived("feat/x", "main", text))
 
+    def test_the_base_branch_values_ship_prep_reads(self):
+        for line, base in (("- Base branch: stage", "stage"), ("Base branch: `origin/stage`", "stage"), ("- **Base branch:** stage.", "stage"),
+                           ("- base branch: `release/2.x`, squash merges", "release/2.x"), ("- Base branch: stage — then main", "stage"),
+                           ("- Base branch: none", "")):
+            with self.subTest(line=line):
+                self.env.write_text(f"# Environment\n\n## Conventions\n{line}\n", encoding="utf-8")
+                self.assertEqual(sp.base_setting(), (base, ""))
+
     def test_each_script_reads_only_its_own_line(self):
         for form in ON:
             with self.subTest(form=form):

@@ -5,7 +5,7 @@
 ## 검사
 
 ```bash
-python3 -m unittest discover -s scripts   # 스크립트 테스트 (CI도 돌림)
+python3 scripts/run-tests                # 스크립트 테스트 (CI도 돌림)
 python3 scripts/check.py --base main      # JSON, 버전, frontmatter, 읽기 예산, 트리거, 계약 토큰, README 크기
 ```
 

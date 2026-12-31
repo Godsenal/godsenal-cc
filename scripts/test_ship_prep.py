@@ -1,7 +1,10 @@
 """branch-pr's ship-prep against real throwaway git repos and a fake `gh` — no network."""
+import importlib.machinery
+import importlib.util
 import json
 import os
 import re
+import shutil
 import stat
 import subprocess
 import sys
@@ -10,6 +13,9 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parent.parent / "plugins/base/skills/branch-pr/scripts/ship-prep"
+_loader = importlib.machinery.SourceFileLoader("ship_prep", str(SCRIPT))
+SP = importlib.util.module_from_spec(importlib.util.spec_from_loader("ship_prep", _loader))
+_loader.exec_module(SP)
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.invalid", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@example.invalid", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
 
@@ -48,14 +54,30 @@ class Repo(unittest.TestCase):
         self.env.pop("GIT_INDEX_FILE", None)
         self.env.pop("AGENT_EVIDENCE_FILE", None)  # a run that sets it would hand its own evidence to every draft here
         self.env["GBASE_HOME"] = str(self.tmp / "gbase-home")
-        self.git("init", "-q", "--bare", "-b", "main", str(self.origin), cwd=self.tmp)
-        self.git("clone", "-q", str(self.origin), str(self.repo), cwd=self.tmp)
-        self.write("README.md", "# app\n")
-        self.git("add", "-A")
-        self.git("commit", "-q", "-m", "init")
-        self.git("push", "-q", "-u", "origin", "main")
-        self.git("remote", "set-head", "origin", "main")
+        template = type(self).template()
+        shutil.copytree(template / "origin.git", self.origin, symlinks=True)
+        shutil.copytree(template / "repo", self.repo, symlinks=True)
+        self.git("remote", "set-url", "origin", str(self.origin))
         self.fake_gh("exit 1")  # no PR, no network, unless a test says otherwise
+
+    @classmethod
+    def template(cls):
+        if "_template" not in cls.__dict__:
+            tmp = tempfile.TemporaryDirectory()
+            cls.addClassCleanup(tmp.cleanup)
+            root = Path(tmp.name)
+            env = {**os.environ, **GIT_ENV}
+            env.pop("GIT_INDEX_FILE", None)
+            git = lambda *a, cwd=root / "repo": subprocess.run(["git", *a], cwd=cwd, env=env, capture_output=True, check=True)
+            git("init", "-q", "--bare", "-b", "main", str(root / "origin.git"), cwd=root)
+            git("clone", "-q", str(root / "origin.git"), str(root / "repo"), cwd=root)
+            (root / "repo" / "README.md").write_text("# app\n", encoding="utf-8")
+            git("add", "-A")
+            git("commit", "-q", "-m", "init")
+            git("push", "-q", "-u", "origin", "main")
+            git("remote", "set-head", "origin", "main")
+            cls._template = root
+        return cls._template
 
     def git(self, *args, cwd=None):
         return subprocess.run(["git", *args], cwd=cwd or self.repo, env=self.env, capture_output=True, text=True, check=True).stdout.strip()
@@ -236,19 +258,15 @@ class Start(Repo):
         self.assertIn("ask: secret? src/cfg.ts — GitHub token", out)
 
     def test_secret_shapes(self):
-        import importlib.machinery, importlib.util
-        loader = importlib.machinery.SourceFileLoader("ship_prep", str(SCRIPT))
-        sp = importlib.util.module_from_spec(importlib.util.spec_from_loader("ship_prep", loader))
-        loader.exec_module(sp)
         v = "a1B2c3D4e5F6g7H8i9J0k1L2"
         secrets = [f'STRIPE_SECRET_KEY = "sk_live_{v}"', f'DB_PASSWORD="{v}"', f'client_secret: "{v}"', f"API_KEY={v}", f"access_token: '{v}'",
                    "Authorization: Bearer " + ".".join(["eyJ" + "hbGciOiJIUzI1NiJ9", "eyJ" + "zdWIiOiIxMjM0NTY3ODkwIn0", v]), f'"privateKey": "{v}"']
         fine = ["token = getTokenFromEnvironment()", "password: string", 'const secretLabel = "비밀번호"', "api_key = os.environ['API_KEY']",
                 "tokenizer = build_tokenizer_for_language_model", 'placeholder="Enter your password"']
         for line in secrets:
-            self.assertTrue(sp.secret_hits([], [("f:1", line)]), line)
+            self.assertTrue(SP.secret_hits([], [("f:1", line)]), line)
         for line in fine:
-            self.assertEqual(sp.secret_hits([], [("f:1", line)]), [], line)
+            self.assertEqual(SP.secret_hits([], [("f:1", line)]), [], line)
 
     def test_start_from_a_subdirectory_sees_the_whole_repo(self):
         self.write(".github/pull_request_template.md", "## What\n")
@@ -301,38 +319,6 @@ class Start(Repo):
         self.assertTrue(doc.is_file(), doc)
         self.assertIn("## Shipping it", doc.read_text(encoding="utf-8"))
 
-    def compat(self, files):
-        self.branch()
-        for f in files:
-            self.write(f, "x\n")
-        return self.run_prep("start", "--local")[1]
-
-    def test_docs_tests_and_images_skip_compat_check(self):
-        out = self.compat(["docs/guide.md", "src/__tests__/a.test.ts", "tests/fixtures/b.md", "assets/logo.png"])
-        self.assertIn("compat: skip — only asset/doc/test files changed", out)
-        self.assertIn("risk hint: low", out)
-
-    def test_any_code_or_config_file_runs_compat_check(self):
-        for i, f in enumerate(("src/a.ts", "package.json", ".claude-plugin/plugin.json", "config/app.yaml")):
-            with self.subTest(f):
-                self.git("checkout", "-q", "main")
-                self.git("clean", "-qfd")
-                self.git("checkout", "-q", "-b", f"b{i}")
-                self.write("docs/x.md", "x\n")
-                self.write(f, "x\n")
-                self.assertIn("compat: run — gbase:compat-check on origin/main...HEAD", self.run_prep("start", "--local")[1])
-
-    def test_code_that_only_looks_like_docs_runs_compat_check(self):
-        for i, f in enumerate(("requirements.txt", "CMakeLists.txt", "docs/openapi.yaml", "src/app/docs/page.tsx", "tests/fixtures/seed.sql")):
-            with self.subTest(f):
-                self.git("checkout", "-q", "main")
-                self.git("clean", "-qfd")
-                self.git("checkout", "-q", "-b", f"d{i}")
-                self.write(f, "x\n")
-                out = self.run_prep("start", "--local")[1]
-                self.assertIn("compat: run", out)
-                self.assertNotIn("risk hint: low", out)
-
     def test_committed_files_count_toward_compat_and_risk(self):
         self.branch()
         self.write("db/migrations/0001_add.sql", "alter table t add c int;\n")
@@ -343,10 +329,33 @@ class Start(Repo):
         self.assertIn("compat: run", out)
         self.assertIn("risk hint: high — db/migrations/0001_add.sql", out)
 
+
+class CompatAndRisk(unittest.TestCase):
+
+    def lines(self, paths):
+        paths = sorted(paths)
+        return SP.compat_line(paths, "origin/main"), SP.risk_hint(paths)
+
+    def test_docs_tests_and_images_skip_compat_check(self):
+        compat, risk = self.lines(["docs/guide.md", "src/__tests__/a.test.ts", "tests/fixtures/b.md", "assets/logo.png"])
+        self.assertEqual(compat, "compat: skip — only asset/doc/test files changed")
+        self.assertTrue(risk.startswith("risk hint: low"), risk)
+
+    def test_any_code_or_config_file_runs_compat_check(self):
+        for f in ("src/a.ts", "package.json", ".claude-plugin/plugin.json", "config/app.yaml"):
+            with self.subTest(f):
+                self.assertEqual(self.lines(["docs/x.md", f])[0], "compat: run — gbase:compat-check on origin/main...HEAD")
+
+    def test_code_that_only_looks_like_docs_runs_compat_check(self):
+        for f in ("requirements.txt", "CMakeLists.txt", "docs/openapi.yaml", "src/app/docs/page.tsx", "tests/fixtures/seed.sql"):
+            with self.subTest(f):
+                compat, risk = self.lines([f])
+                self.assertTrue(compat.startswith("compat: run"), compat)
+                self.assertFalse(risk.startswith("risk hint: low"), risk)
+
     def test_high_risk_paths(self):
-        out = self.compat([".github/workflows/ci.yml", "src/auth/session.ts", "app.json", "src/billing/charge.ts"])
-        hint = next(l for l in out.splitlines() if l.startswith("risk hint"))
-        self.assertTrue(hint.startswith("risk hint: high — .github/workflows/ci.yml, app.json, src/auth/session.ts"), hint)
+        risk = self.lines([".github/workflows/ci.yml", "src/auth/session.ts", "app.json", "src/billing/charge.ts"])[1]
+        self.assertTrue(risk.startswith("risk hint: high — .github/workflows/ci.yml, app.json, src/auth/session.ts"), risk)
 
 
 class Check(Repo):
@@ -482,16 +491,11 @@ class OpenHeadAndBase(Repo):
         self.assertRegex(self.created()[-1], r"--base main( |$)")
 
     def test_forms_of_the_line(self):
-        self.git("push", "-q", "origin", "main:release/2.x")
         self.commit_change()
-        for line, base in (("- Base branch: stage", "stage"), ("Base branch: `origin/stage`", "stage"), ("- **Base branch:** stage.", "stage"),
-                           ("- base branch: `release/2.x`, squash merges", "release/2.x"), ("- Base branch: stage — then main", "stage"),
-                           ("- Base branch: none", "main")):
-            with self.subTest(line=line):
-                self.environment(line)
-                code, out = self.run_prep("open", self.draft())
-                self.assertEqual(code, 0, out)
-                self.assertRegex(self.created()[-1], rf"--base {re.escape(base)}( |$)")
+        self.environment("Base branch: `origin/stage`")
+        code, out = self.run_prep("open", self.draft())
+        self.assertEqual(code, 0, out)
+        self.assertRegex(self.created()[-1], r"--base stage( |$)")
 
     def test_a_base_no_remote_has_stops_before_the_push(self):
         self.environment("- Base branch: `develop`")
@@ -748,26 +752,48 @@ class ReviewPolicy(Repo):
         _, out = self.run_prep("start", "--local")
         self.assertIn("\nreviewers: alice\nlabels: needs-review\n", out)
 
-    def test_prose_on_the_reviewers_line_requests_nobody(self):
-        self.policy("- Reviewers: CODEOWNERS가 배정한다\n- Labels: bug\n")
-        self.commit_change()
-        _, out = self.run_prep("start")
-        self.assertIn("is not a list of logins or org/teams (CODEOWNERS가, 배정한다) — no reviewer is requested", out)
-        self.assertIn("review policy: labels bug —", out)
-        self.fake_gh(self.GH)
-        self.run_prep("open", self.draft())
-        self.assertNotIn("--reviewer", self.gh_log())
+    def test_a_sentence_on_the_reviewers_or_labels_line_requests_nothing(self):
+        for i, (lines, said, flag) in enumerate((
+                ("- Reviewers: CODEOWNERS가 배정한다\n- Labels: bug\n",
+                 "is not a list of logins or org/teams (CODEOWNERS가, 배정한다) — no reviewer is requested", "--reviewer"),
+                ("- Reviewers: CODEOWNERS assigns them\n", "is not a list of logins or org/teams", "--reviewer"),
+                ("- Labels: set by the triage bot\n", "reads as a sentence (set by the triage bot)", "--label"))):
+            with self.subTest(lines=lines):
+                self.policy(lines)
+                self.git("checkout", "-q", "main")
+                self.branch(f"feat/s{i}")
+                self.commit_change(message=f"feat: s{i}")
+                _, out = self.run_prep("start")
+                self.assertIn(said, out)
+                if "Labels: bug" in lines:
+                    self.assertIn("review policy: labels bug —", out)
+                else:
+                    self.assertNotIn("review policy:", out)
+                self.fake_gh(self.GH)
+                self.run_prep("open", self.draft())
+                self.assertNotIn(flag, self.gh_log())
+                (self.tmp / "gh.log").unlink()
 
-    def test_a_refused_reviewer_still_opens_the_pr_and_says_so(self):
-        self.policy("- Reviewers: @gone\n")
-        self.commit_change()
-        self.fake_gh('case "$1 $2" in "pr view") exit 1;; "pr create") case "$*" in *--reviewer*) echo "could not resolve user gone" >&2; exit 1;; '
-                     '*) echo "https://github.com/o/r/pull/9";; esac;; esac')
-        code, out = self.run_prep("open", self.draft())
-        self.assertEqual(code, 0, out)
-        self.assertIn("note: GitHub refused the reviewers or labels of", out)
-        self.assertIn("could not resolve user gone", out)
-        self.assertIn("\npr: https://github.com/o/r/pull/9\n", out)
+    def test_a_refused_reviewer_or_label_still_opens_the_pr_with_the_rest(self):
+        refuse = ('case "$1 $2" in "pr view") exit 1;; "pr create") case "$*" in *{flag}*) echo "{why}" >&2; exit 1;; '
+                  '*) echo "https://github.com/o/r/pull/9";; esac;; esac')
+        for i, (lines, flag, why, last) in enumerate((
+                ("- Reviewers: @gone\n", "--reviewer", "could not resolve user gone", r"--base main$"),
+                ("- Reviewers: @gone\n- Labels: bug\n", "--reviewer", "no user gone", r" --label bug$"),
+                ("- Reviewers: @alice\n- Labels: not-made-yet\n", "--label", "label not found", r" --reviewer alice$"))):
+            with self.subTest(lines=lines):
+                self.policy(lines)
+                self.git("checkout", "-q", "main")
+                self.branch(f"feat/r{i}")
+                self.commit_change(message=f"feat: r{i}")
+                self.fake_gh(refuse.format(flag=flag, why=why))
+                code, out = self.run_prep("open", self.draft())
+                self.assertEqual(code, 0, out)
+                self.assertIn("note: GitHub refused the reviewers or labels of", out)
+                self.assertIn(why, out)
+                self.assertIn("\npr: https://github.com/o/r/pull/9\n", out)
+                self.assertRegex(self.gh_log().splitlines()[-1], r"^pr create .*" + last)
+                (self.tmp / "gh.log").unlink()
 
     def test_a_reviewer_refused_after_the_pr_was_made_keeps_that_pr(self):
         self.policy("- Reviewers: @me-the-author\n- Labels: bug\n")
@@ -780,22 +806,6 @@ class ReviewPolicy(Repo):
         self.assertIn("pull request update failed", out)
         self.assertIn("\npr: https://github.com/o/r/pull/9\n", out)
         self.assertEqual(self.gh_log().count("pr create"), 1)
-
-    def test_a_refused_reviewer_keeps_the_labels(self):
-        self.policy("- Reviewers: @gone\n- Labels: bug\n")
-        self.commit_change()
-        self.fake_gh('case "$1 $2" in "pr view") exit 1;; "pr create") case "$*" in *--reviewer*) echo "no user gone" >&2; exit 1;; '
-                     '*) echo "https://github.com/o/r/pull/9";; esac;; esac')
-        code, out = self.run_prep("open", self.draft())
-        self.assertEqual(code, 0, out)
-        self.assertRegex(self.gh_log().splitlines()[-1], r"pr create .* --label bug$")
-
-    def test_an_english_sentence_on_the_reviewers_line_is_prose(self):
-        self.policy("- Reviewers: CODEOWNERS assigns them\n")
-        self.commit_change()
-        _, out = self.run_prep("start")
-        self.assertIn("is not a list of logins or org/teams", out)
-        self.assertNotIn("review policy:", out)
 
     def test_a_local_check_refuses_a_commit_without_its_sign_off(self):
         self.policy("- Commit sign-off: on\n")
@@ -831,24 +841,6 @@ class ReviewPolicy(Repo):
         self.commit_change(message="feat: a\n\nSigned-off-by: other <o@example.invalid>")
         code, out = self.run_prep("check", self.draft(), "--local")
         self.assertEqual(code, 1, out)
-
-    def test_a_refused_label_keeps_the_reviewers(self):
-        self.policy("- Reviewers: @alice\n- Labels: not-made-yet\n")
-        self.commit_change()
-        self.fake_gh('case "$1 $2" in "pr view") exit 1;; "pr create") case "$*" in *--label*) echo "label not found" >&2; exit 1;; '
-                     '*) echo "https://github.com/o/r/pull/9";; esac;; esac')
-        code, out = self.run_prep("open", self.draft())
-        self.assertEqual(code, 0, out)
-        self.assertRegex(self.gh_log().splitlines()[-1], r"pr create .* --reviewer alice$")
-
-    def test_a_sentence_on_the_labels_line_adds_no_label(self):
-        self.policy("- Labels: set by the triage bot\n")
-        self.commit_change()
-        _, out = self.run_prep("start")
-        self.assertIn("reads as a sentence (set by the triage bot)", out)
-        self.fake_gh(self.GH)
-        self.run_prep("open", self.draft())
-        self.assertNotIn("--label", self.gh_log())
 
     def test_an_unsigned_merge_commit_under_gpgsign_is_refused(self):
         self.git("config", "commit.gpgsign", "true")
