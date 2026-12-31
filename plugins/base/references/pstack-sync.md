@@ -77,7 +77,7 @@ Four verification leaves run where their condition holds (gbase 1.60.0), so each
 | Followed item | gbase file | When it changes, check |
 | --- | --- | --- |
 | `principle-prove-it-works` | `skills/go/references/verify.md` has a failed check suspect the observation first, and the behavior check run as a command that can be rerun | Whether the leaf still says both |
-| `principle-test-behavior-not-implementation` | `skills/review/references/tests.md` judges each test a diff adds against the two imagined edits | The two edits, and the causes listed under each |
+| `principle-test-behavior-not-implementation` | `skills/review/references/tests.md` judges each test a diff adds against the two imagined edits, then asks two questions of gbase's own (a mock unlike the real dependency, a test made easier) | The two edits, and the causes listed under each |
 | `principle-explain-the-number` | `skills/work/SKILL.md` starts any measured number at the leaf, before the run | Whether "write the decision before you run" and the noise floor are still in it, and whether it still sends a performance number to `benchmark-checklist` |
 | `principle-attack-the-premise` | `references/premise.md` has `go`'s gate and monitor's `ci` branch write the premise and make one observation before they stop when two fixes have left a check failing | Whether the trigger is still two failed fixes on one gate; gbase stops after the observation, where the leaf goes on to the next fix |
 
@@ -89,7 +89,7 @@ Four verification leaves run where their condition holds (gbase 1.60.0), so each
 
 After changing the `architect` condition, run `--case architect-read-before-cross-boundary-feature`, `--case one-function-change-skips-architect`, `--case shape-given-skips-architect`, and `--case bug-fix-shared-signature-reads-architect` (see `evals/README.md`).
 
-After changing `tests.md` or `premise.md`, run their three evals (`principle-copied-test-flagged-on-ship`, `principle-twice-failed-check-writes-premise`, `principle-no-test-change-adds-no-step`; see `evals/README.md`).
+After changing `tests.md` or `premise.md`, run their four evals (`principle-copied-test-flagged-on-ship`, `skipped-test-flagged-on-ship`, `principle-twice-failed-check-writes-premise`, `principle-no-test-change-adds-no-step`; see `evals/README.md`).
 
 After changing polish's Pass 0, run the three comment evals (`--case 'comments-*'`, see `evals/README.md`).
 

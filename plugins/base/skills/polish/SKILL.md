@@ -49,7 +49,7 @@ Then resolve in the main agent:
 
 1. Dedupe overlapping proposals.
 2. Drop proposals that change observable behavior, are false positives on a closer read, or add a new abstraction that fights the local pattern. When rejecting, refute the proposal as stated, not a broader version of it.
-3. Apply in-diff edits directly. A fix that needs files outside the diff is proposed, not applied — list the affected files and let the user confirm.
+3. Apply in-diff edits directly. A fix that needs files outside the diff is proposed, not applied — list the affected files and let the user confirm. So is an edit that changes what a test checks (an assertion, an input, or an expected value removed, replaced, or added), inside the diff too: list it under `awaiting confirm`. The tests are the check on this change, and `gbase:review` hands the same finding to a person; applied here, it is gone before review reads it.
 4. Before calling the pass clean, confirm the searches actually happened: every file seen by every lens, shared utils grepped, every duplicate's copies counted.
 
 ## Pass 2 — structural
@@ -69,7 +69,7 @@ If a check fails, revert the offending edit by applying its `after → before` w
 ```
 Comments: skip — <reason> | audited N, deleted D, kept K, fixed F, open O (+ one row per `fixed` and `open` item, as comments.md writes them)
 Pass 1 — Lens A/B/C: proposed N, filtered Y, applied Z (each)
-Pass 2 — applied: …; awaiting confirm: … (⚠ out-of-diff)
+Pass 2 — applied: …; awaiting confirm: … (⚠ out-of-diff, or what a test checks)
 Rejected: <proposal — why>
 Excluded: <file — skip reason> | none
 Verification: <command> → pass | fail (reverted: <file>)
