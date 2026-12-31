@@ -51,26 +51,26 @@ flowchart TD
 - **PR 올릴까?** `/gbase:work <할 일>`로 시작했거나 "올려 줘"라고 했으면 묻지 않습니다. "마무리해 줘"는 올리라는 말로 치지 않습니다.
 - **머지**는 기본으로 사람이 합니다. `/gbase:go --merge`(또는 "머지까지 해 줘")라고 했거나, 프로젝트 지침(`CLAUDE.md`/`AGENTS.md`)이 머지하라고 하거나, 환경 파일에 `merge without asking: screen flow unchanged`가 있고 화면 흐름이 그대로일 때만 monitor가 머지합니다. 머지가 배포를 일으키면 그래도 먼저 묻습니다. 환경 파일은 `setup`이 초안을 쓰는 레포 밖의 내 설정 파일로, 트래커, 브랜치·커밋·PR 형식, 바깥에 무엇을 쓸지를 담습니다([형식](plugins/base/references/environment.md)).
 - **만들고 확인** 칸에서는 버그면 `bug-fix`가 `reproduce`로 먼저 재현하고, 화면을 건드리면 `design-taste`를 먼저 읽고, 그 밖은 일의 종류에 맞는 플레이북을 따릅니다. 끝나면 실제 화면이나 CLI에서 돌려 본 결과를 `behavior:` 줄로 남깁니다.
-- **PR 올릴까?**에서 아니오면 확인된 변경을 커밋하지 않고 둡니다. `new-project`는 로컬 첫 커밋까지만 하고, 첫 기능은 `work`가 만듭니다.
+- **PR 올릴까?** 질문에 아니오라고 하면 확인된 변경을 커밋하지 않고 둡니다. `new-project`는 로컬 첫 커밋까지만 하고, 첫 기능은 `work`가 만듭니다.
 - 질문만 하면(`how`, `why`) 답만 하고 코드는 건드리지 않습니다. 진단, 계획 파일, 프로토타입도 PR을 열지 않습니다.
 
 ### 상황별로 이렇게 말하면 됩니다
 
-| 상황 | 이렇게 말하거나 친다 | 도는 스킬 |
-|---|---|---|
-| 빈 폴더에서 새 프로젝트 | "새 프로젝트 시작하자: <아이디어>" | `new-project` → `plan`, `setup` (Expo 앱이면 `gapp:kickoff`) |
-| 기능을 기획 | "기획해 줘", "계획 세워 줘" | `plan` → 예라고 하면 `work` |
-| 만들기 | `/gbase:work <할 일>`, 또는 여러 파일에 걸친 일을 그냥 말한다 | `work` → `go` |
-| 버그 | "버그 고쳐 줘", "가끔 앱이 죽어" | `work` → `bug-fix` (`reproduce`로 먼저 재현) → `go`. `/gbase:bug-fix`만 불렀으면 고친 뒤 `/gbase:go`를 권하고 멈춥니다 |
-| 화면 디자인 | "화면 디자인해 줘", "랜딩 만들어 줘", "디자인 점검해 줘" | `design` → `design-refs`, `design-taste`. gapp 앱의 첫 룩은 `/gapp:design` |
-| 다 된 변경을 올리기 | "다 됐어, PR 올려 줘", `/gbase:go` | `go` → `branch-pr`, `monitor` |
-| PR 지켜보기 | "이 PR 머지까지 봐 줘", `/gbase:monitor` | `monitor` |
-| 레포를 gbase에 맞추기 | "gbase 세팅해 줘", `/gbase:setup` | `setup` |
-| 실제 앱으로 확인할 방법 만들기 | `/gbase:create-verify` | `create-verify` |
-| 같은 실수가 또 나옴 | "또 그랬어" | `work`: 고치고, 다시 못 하게 검사를 더한다 |
-| 되풀이되는 실수를 한꺼번에, 회고 | `/gbase:correct`, `/gbase:correct --session` | `correct` |
-| 코드 이해 | "어떻게 동작해?", "왜 이렇게 만들었어?" | `how`, `why` |
-| 하던 일 멈추고 잇기 | `/gbase:pause`, "어디까지 했지?" | `pause`, `pickup` |
+| 상황과 할 말 | 도는 스킬 |
+|---|---|
+| **빈 폴더에서 새 프로젝트**<br>"새 프로젝트 시작하자: <아이디어>" | `new-project` → `plan`, `setup` (Expo 앱이면 `gapp:kickoff`) |
+| **기능을 기획**<br>"기획해 줘", "계획 세워 줘" | `plan` → 예라고 하면 `work` |
+| **만들기**<br>`/gbase:work <할 일>`, 또는 여러 파일에 걸친 일을 그냥 말한다 | `work` → `go` |
+| **버그**<br>"버그 고쳐 줘", "가끔 앱이 죽어" | `work` → `bug-fix` (`reproduce`로 먼저 재현) → `go`. `/gbase:bug-fix`만 불렀으면 고친 뒤 `/gbase:go`를 권하고 멈춥니다 |
+| **화면 디자인**<br>"화면 디자인해 줘", "랜딩 만들어 줘", "디자인 점검해 줘" | `design` → `design-refs`, `design-taste`. gapp 앱의 첫 룩은 `/gapp:design` |
+| **다 된 변경을 올리기**<br>"다 됐어, PR 올려 줘", `/gbase:go` | `go` → `branch-pr`, `monitor` |
+| **PR 지켜보기**<br>"이 PR 머지까지 봐 줘", `/gbase:monitor` | `monitor` |
+| **레포를 gbase에 맞추기**<br>"gbase 세팅해 줘", `/gbase:setup` | `setup` |
+| **실제 앱으로 확인할 방법 만들기**<br>`/gbase:create-verify` | `create-verify` |
+| **같은 실수가 또 나옴**<br>"또 그랬어" | `work`: 고치고, 다시 못 하게 검사를 더한다 |
+| **되풀이되는 실수를 한꺼번에, 회고**<br>`/gbase:correct`, `/gbase:correct --session` | `correct` |
+| **코드 이해**<br>"어떻게 동작해?", "왜 이렇게 만들었어?" | `how`, `why` |
+| **하던 일 멈추고 잇기**<br>`/gbase:pause`, "어디까지 했지?" | `pause`, `pickup` |
 
 다른 스킬이 부르는 것(`branch-pr`, `polish`, `review`, `compat-check`, `unslop`, `reproduce`)과 가끔 쓰는 것은 그림에서 뺐습니다. 모두 아래 [스킬 목록](#스킬-목록)에 있습니다.
 
@@ -97,11 +97,9 @@ flowchart TD
 
 polish와 code-review는 동시에 돕니다. `code-review`는 Claude Code에 들어 있는 리뷰 명령으로 후보를 찾고, gbase의 `review`가 그 후보를 반박해 보고 살아남은 것만 고칩니다. 위험도에 따라 달라지는 것:
 
-| 위험도 | 이럴 때 | 찾기 | 반박하는 리뷰어 | go의 동작 확인 |
-|---|---|---|---|---|
-| `low` | 문서, 문구, 테스트, 기능 플래그로 꺼 둔 새 코드 | `code-review low` | 가벼운 발견은 한 명이 모아 봄 | 건너뜀(`work`가 이미 확인) |
-| `medium` | 그 밖의 모든 것 | `code-review medium` (+ codex) | 가벼운 발견은 한 명이 모아 봄 | `work`가 한 확인을 그대로 씀 |
-| `high` | `REVIEW.md`가 지정한 경로. 없으면 인증, 결제, 마이그레이션, CI·릴리스, 앱 설정 | `code-review high` (+ codex) | 발견마다 따로 | 코드를 안 쓴 에이전트가 다시 돌림 |
+- **`low`**: 문서, 문구, 테스트, 기능 플래그로 꺼 둔 새 코드. `code-review low`로 찾고, 가벼운 발견은 리뷰어 한 명이 모아 봅니다. go의 동작 확인은 건너뜁니다(`work`가 이미 확인).
+- **`medium`**: 그 밖의 모든 것. `code-review medium`(+ codex)으로 찾고, 가벼운 발견은 리뷰어 한 명이 모아 봅니다. 동작 확인은 `work`가 한 것을 그대로 씁니다.
+- **`high`**: `REVIEW.md`가 지정한 경로, 없으면 인증, 결제, 마이그레이션, CI·릴리스, 앱 설정. `code-review high`(+ codex)로 찾고, 발견마다 리뷰어가 따로 붙습니다. 코드를 안 쓴 에이전트가 동작을 다시 돌려 봅니다.
 
 - [Codex CLI](https://github.com/openai/codex)가 깔려 있으면 codex 리뷰도 함께 돌려 후보에 더합니다.
 - 심각한 발견(데이터 손실, 보안, 흔한 경로의 크래시 등)은 위험도와 상관없이 여러 리뷰어가 봅니다.
