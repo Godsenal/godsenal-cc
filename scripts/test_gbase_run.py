@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -492,6 +493,9 @@ class GbaseRunTest(unittest.TestCase):
                 break
             time.sleep(0.1)
         child = int(pids[0].read_text())
+        # reap the runner as it exits: a zombie answers kill(pid, 0), so stop would wait its whole deadline
+        reaper = threading.Thread(target=runner.wait, daemon=True)
+        reaper.start()
         r, out = self.run_cli("stop", pids[0].parent.name, "--reason", "TTL만 넣는 작업이라 끊음")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual((json.loads(out[-1])["stopped_by"], json.loads(out[-1])["stop_reason"]),
