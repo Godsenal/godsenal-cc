@@ -171,6 +171,7 @@ Core productivity tools for Claude Code — skill discovery, autonomous branch/P
 - **Models**: Pass 1 and Pass 2 run on the session's model; only a large diff that falls into independent parts is split among parallel sub-agents, on Sonnet (they only propose)
 - **Pass 2 — Structural**: ambitious "code judo" pass — collapses single-caller helpers, removes premature abstractions, suggests file splits, flattens conditional growth. Small contained edits apply directly; anything large (file moves, public API renames, >~50 lines) surfaces via `AskUserQuestion` first.
 - **Verification**: after each pass, runs the lightest available correctness check (`tsc --noEmit`, focused tests) on touched files; reverts edits that break the check.
+- An edit that changes what a test checks is proposed, never applied: `review` leaves that finding to a person, and polish runs first
 - Passes 1 and 2 preserve behavior; surfaces real bugs to the user instead of silently patching them
 - Skips on pure renames, dependency bumps, generated code, prototype/throwaway diffs
 

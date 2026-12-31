@@ -578,7 +578,8 @@ CONTRACTS = [
         ('"references/premise.md"', ["scripts/pstack/lock.json"]),
     ]),
     Contract("review-test-files",
-             "a test the target adds, changes, or deletes: review itself judges it against the two imagined edits, its mocks, and whether it got easier, and a test that fails one is never auto-fixed", [
+             "a test the target adds, changes, or deletes: review itself judges it against the two imagined edits, its mocks, and whether it got easier, and a test that fails one is never auto-fixed, by polish either, which runs first", [
+        ("an edit that changes what a test checks", [skill("polish")]),
         ("references/tests.md", [skill("review")]),
         ("principle-test-behavior-not-implementation/skill.md", [REVIEW_TESTS]),
         ("break the behavior", [REVIEW_TESTS]),
