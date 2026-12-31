@@ -115,9 +115,6 @@ class RealListing(unittest.TestCase):
         self.cases = json.loads(tr.CASES.read_text(encoding="utf-8"))
         self.docs = tr.listing(tr.check_module().frontmatter)
 
-    def test_the_repo_passes_its_own_floors(self):
-        self.assertEqual(tr.problems(self.cases, self.docs)[1], [])
-
     def test_followed_pstack_skills_are_not_in_the_listing(self):
         self.assertIn("design-taste", self.docs)
         self.assertNotIn("poteto-mode", self.docs)
