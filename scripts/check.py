@@ -706,6 +706,16 @@ CONTRACTS = [
         ("one-request-one-pr", ["plugins/base/evals/README.md"]),
         ("deploy-order-still-splits", ["plugins/base/evals/README.md"]),
     ]),
+    Contract("fast-tests",
+             "how a test is written so the suite stays fast lives in fast-tests.md alone; every place that writes the first test points at it, and the order for a suite already slow stays in its own file", [
+        ("../../references/fast-tests.md", [skill("reproduce"), skill("new-project")]),
+        ("../../../references/fast-tests.md", [WORK_PLAYBOOKS]),
+        ("${claude_plugin_root}/references/fast-tests.md", ["plugins/base/agents/worker.md"]),
+        ("../../../references/slow-suite.md", [WORK_PLAYBOOKS]),
+        ("[slow-suite.md](slow-suite.md)", ["plugins/base/references/fast-tests.md"]),
+        ("never whether", ["plugins/base/references/fast-tests.md"], "the rules must not read as a reason to leave a needed check out"),
+        ("is the user's call", ["plugins/base/references/fast-tests.md"], "a team's runner and CI are never changed unasked"),
+    ]),
     Contract("plan-report", "plan reports its file and its build; the runner reads them into plan_file and followups", [
         ("`plan: <absolute path>`", [skill("plan"), ORCHESTRATOR]),
         ("plan_file", [RUNNER_DOC, RUNNER]),
