@@ -20,7 +20,7 @@ Before any `AskUserQuestion`, check `printenv AGENT_HEADLESS`; when it prints `1
 
 One command, run from the repo root, that exits non-zero now and prints why.
 
-- **Bug** — the wrong behavior on the surface it was reported on. A test in the repo's own runner when a cheap test path exists (it becomes the regression test); otherwise a script, a `curl` against the service, a CLI run, or a journey through the repo's verify skill (`.claude/skills/verify/` or `verify-*`) for UI.
+- **Bug** — the wrong behavior on the surface it was reported on. A test in the repo's own runner when a cheap test path exists (it becomes the regression test, so read [fast-tests.md](../../references/fast-tests.md) before you write it; the case goes in a new file even when an existing test covers the behavior); otherwise a script, a `curl` against the service, a CLI run, or a journey through the repo's verify skill (`.claude/skills/verify/` or `verify-*`) for UI.
 - **Improvement request** — a criterion the requester would accept (a latency, a size, a count, a field a page must render), measured now and asserted against the target, so it fails with the current value in its output. No criterion stated → pick the closest observable one and say which. A pure taste call ("looks nicer") has no check; say so and stop.
 
 ## Rules

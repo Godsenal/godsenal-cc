@@ -60,6 +60,7 @@ Leave out a section that has nothing in it, and keep it to one page.
 ## 5. The empty project
 
 - The stack's own generator at the version just looked up, then delete its sample content. `docs/` is already in the project folder and not committed, so generate in a new folder under `mktemp -d`, move the result in without its `.git`, and install there; never pass an overwrite or force flag, which can delete `docs/`. What is left starts, shows one line or one blank screen, and has a single test of something real. No feature, no designed screen: the first screen goes through `gbase:design` when it is built.
+- `Read` [fast-tests.md](../../references/fast-tests.md) before you write the one test and its command: what later tests copy is settled here.
 - One command each to run, to test, and to type-check or lint where the stack has one. No CI, deploy, or account setup.
 - `AGENTS.md`: what the project is in one line, `## Commands` with those commands, and `Read docs/principles.md when two options conflict or when deciding whether to add a feature.` `CLAUDE.md` is the one line `@AGENTS.md`, so every agent reads the same file.
 - `git init -b main` when there is no repo, then `Skill(skill: "gbase:setup")` with *called from gbase:new-project*. Its verify block belongs in `AGENTS.md`, over the command list.
